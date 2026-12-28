@@ -2425,7 +2425,7 @@
         });
       },
       onLeaderboard: function () {
-        if (!HBPlatform.openLeaderboard()) ui.toast('순위는 토스 앱에서 볼 수 있어요');
+        if (!HBPlatform.openLeaderboard()) ui.toast('점수 순위는 토스 앱에서 볼 수 있어요');
       },
       getDay: todayKey,
       onClearNext: handleClearNext,
