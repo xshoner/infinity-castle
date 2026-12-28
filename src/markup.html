@@ -1,0 +1,518 @@
+<!-- 배경 캔버스: 고도별 하늘·노을·밤하늘·심우주 (고정, z-index 0) -->
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<!-- 앱 루트: 최대 430px 가운데 컬럼, 100dvh 세로 flex -->
+<div id="app">
+
+  <!-- 타이틀: 불러오는 동안에도 바로 보이고, 탭하면 홈(첫 실행은 1-1)으로 넘어간다 -->
+  <button type="button" class="title on" id="title" aria-label="무한성 쌓기 시작하기">
+    <span class="title-bg" id="titleBg" aria-hidden="true"></span>
+    <span class="title-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="title-cloud c1" aria-hidden="true"></span>
+    <span class="title-cloud c2" aria-hidden="true"></span>
+    <span class="title-tower" id="titleTower" aria-hidden="true"></span>
+    <span class="title-shade" aria-hidden="true"></span>
+    <span class="title-top">
+      <span class="title-logo" id="titleLogo">무한성<br>쌓기</span>
+      <span class="title-tag">이번엔 어디까지 올라가볼까?</span>
+    </span>
+    <span class="title-sound" id="titleSound" hidden>♪ 음악 켜기</span>
+    <span class="title-bottom">
+      <span class="title-tap" id="titleTap">준비하고 있어요</span>
+      <span class="title-foot"><span class="title-maker">Nudge AI</span><span class="title-ver" id="titleVer"></span></span>
+    </span>
+  </button>
+
+  <!-- 상단 HUD: 목표 진행도 · 점수 · 황금 시간 게이지 · 일시정지 (4요소) -->
+  <header class="hud" aria-live="polite">
+    <div class="hud-bar">
+      <div class="goal-bar" id="goalBar" aria-label="목표 진행도">
+        <div class="goal-head">
+          <span class="goal-label" id="goalLabel">목표</span>
+          <strong class="goal-text" id="goalText"><span class="num">0/8</span></strong>
+        </div>
+        <div class="goal-track" aria-hidden="true">
+          <span class="goal-fill" id="goalFill"></span>
+        </div>
+        <div class="goal-zone" id="goalZone" hidden></div>
+      </div>
+
+      <div class="hud-score" aria-label="점수">
+        <div class="hud-score-row">
+          <span class="hud-score-v" id="score">0</span>
+          <span class="combo-chip" id="combo" aria-label="콤보" hidden>×2</span>
+        </div>
+      </div>
+
+      <div class="gold-bar" id="goldBar" aria-label="황금 시간 게이지">
+        <div class="gold-head">
+          <span class="gold-ic" id="goldIcon" aria-hidden="true">✨</span>
+          <span class="gold-text" id="goldText"><span class="num">0%</span></span>
+        </div>
+        <div class="gold-track" aria-hidden="true">
+          <span class="gold-fill" id="goldFill"></span>
+        </div>
+      </div>
+
+      <button type="button" class="btn-circle btn-pause" id="btnPause" aria-label="일시정지">⏸</button>
+    </div>
+    <div id="bonusPips" class="hide" aria-label="연속 PERFECT. 다섯 번이면 10층, 일곱 번이면 20층 보너스"><i></i><i></i><i></i><i></i><i class="mk"></i><i></i><i class="mk"></i></div>
+  </header>
+
+  <!-- 게임 무대: 세계 배경 · 논리 폭 390 월드 · 블록 스택 · 파티클 캔버스 · 오버레이 레이어 -->
+  <main class="stage-wrap">
+    <div id="stage">
+      <div class="world-bg" id="worldBg" aria-hidden="true"></div>
+      <div class="gust-stripes" id="gustStripes" aria-hidden="true"></div>
+      <div id="world">
+        <div id="stack"></div>
+        <canvas id="fx" aria-hidden="true"></canvas>
+        <div id="layer"></div>
+      </div>
+    </div>
+
+    <!-- 상단 바 바로 아래 고정 한 줄 효과 문구 (높이 34px 이내, 가운데 정렬, 터치 비차단) -->
+    <div class="fx-line" id="fxLine" role="status" aria-live="polite"></div>
+
+    <!-- 무한 쌓기 다음 구간 예고 (#fxLine 아래 작은 표) -->
+    <div class="next-zone-cue" id="nextZoneCue" role="status" aria-live="polite" hidden></div>
+
+    <!-- 무한 쌓기 새 구간 배너 (#fxLine 바로 아래, 높이 56px 이내, 1.2초) -->
+    <div class="banner" id="banner" role="status" aria-live="polite">
+      <div class="banner-row">
+        <span class="banner-icons" id="bannerIcons" aria-hidden="true" hidden></span>
+        <div class="banner-text">
+          <div class="banner-title" id="bannerTitle"></div>
+          <div class="banner-sub" id="bannerSub"></div>
+        </div>
+      </div>
+    </div>
+    <!-- 랜드마크를 넘은 순간의 축하 (판 위쪽 하늘, 2.8초, 터치 비차단) -->
+    <div class="landmark" id="landmark" role="status" aria-live="polite">
+      <span class="landmark-badge" id="landmarkBadge" aria-hidden="true"></span>
+      <div class="landmark-main">
+        <span class="landmark-new" id="landmarkNew" hidden>새 뱃지!</span>
+        <strong class="landmark-text" id="landmarkText"></strong>
+      </div>
+    </div>
+  </main>
+
+  <!-- 하단 슬롯 바: 안내 고양이 + 말풍선 + 3칸 고정 슬롯 + 도감(?) + 설정 -->
+  <footer class="slot-bar">
+    <div class="item-hint guide-bar" id="itemHint" role="status" aria-live="polite">
+      <span class="guide-cat" id="guideCat" aria-hidden="true"></span>
+      <div class="guide-bubble" id="guideBubble">
+        <span class="guide-text" id="guideText"></span>
+      </div>
+    </div>
+    <div class="slot-row">
+      <div id="slots" class="slots" aria-label="아이템 슬롯"></div>
+      <button type="button" class="btn-circle btn-guide" id="btnItemGuide" aria-label="아이템 도감 열기">?</button>
+      <button type="button" class="btn-circle btn-settings" id="btnSettings" aria-label="설정 열기">⚙</button>
+    </div>
+  </footer>
+
+  <!-- 짧은 알림 토스트 (비플레이 화면용) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 슬롯 탭 시 뜨는 아이템 설명 팝오버 -->
+  <aside class="item-desc" id="itemDesc" role="dialog" aria-label="아이템 설명">
+    <div class="item-desc-head">
+      <span class="item-desc-icon" id="itemDescIcon" aria-hidden="true">👓</span>
+      <div class="item-desc-meta">
+        <div class="item-desc-title">
+          <strong class="item-desc-name" id="itemDescName">정밀 안경</strong>
+          <span class="item-desc-grade" id="itemDescGrade">일반</span>
+        </div>
+        <span class="item-desc-dur" id="itemDescDur"><span class="num">3</span>회</span>
+      </div>
+      <button type="button" class="btn-close-sm" id="itemDescClose" aria-label="아이템 설명 닫기">✕</button>
+    </div>
+    <p class="item-desc-text" id="itemDescText"></p>
+  </aside>
+
+  <!-- 홈 화면 (무한 쌓기 · 미션 카드 2장) -->
+  <section class="sheet home" id="home" aria-label="홈 화면">
+    <span class="home-bg" id="homeBg" aria-hidden="true"></span>
+    <div class="home-bar">
+      <button type="button" class="rank-strip" id="homeRank" aria-label="내 기록 보기">
+        <strong class="rank-name">견습 목수</strong>
+        <span class="rank-bar" aria-hidden="true"><i></i></span>
+        <span class="rank-left"></span>
+      </button>
+      <button type="button" class="star-wallet" id="btnWallet" aria-label="스타로 상점 가기"><span class="meta-ic" id="homeCoinIc" aria-hidden="true"></span><strong class="num" id="homeCoins">0</strong></button>
+      <button type="button" class="btn-circle btn-mute-sm" id="btnHomeMute" aria-pressed="false" aria-label="소리 끄기">🔊</button>
+    </div>
+    <h1 class="home-logo" id="homeLogo">무한성 쌓기</h1>
+    <div class="home-view">
+      <span class="home-tower" id="homeTower" aria-hidden="true"></span>
+      <div class="home-sign best" id="homeBest" hidden><span class="home-sign-k">최고</span><strong id="homeBestFloor">0층</strong><span class="home-sign-s" id="homeBestHeight"></span></div>
+      <div class="home-sign next" id="homeNext" hidden><span class="home-sign-ic" id="homeNextIc" aria-hidden="true"></span><strong id="homeNextFloor"></strong><span class="home-sign-s" id="homeNextName"></span></div>
+    </div>
+    <div class="home-panel">
+      <p class="home-rival" id="homeRival" hidden></p>
+      <!-- 들고 시작할 아이템: 가진 것을 골라 다음 무한 쌓기에 들고 간다 -->
+      <div class="boost-row" id="homeBoosts" aria-label="들고 시작할 아이템" hidden></div>
+      <button type="button" class="home-go" id="btnEndless" aria-label="무한 쌓기 시작">무한 쌓기</button>
+      <button type="button" class="home-mission" id="btnContinue" aria-label="미션">
+        <strong class="home-mission-t">미션</strong>
+        <span class="home-mission-n" id="homeMissionNext">1-1 · 첫 판</span>
+        <span class="crown-tag"><span class="meta-ic" id="homeCrownIc" aria-hidden="true"></span><span class="num" id="homeCrowns">0/48</span></span>
+      </button>
+    </div>
+    <nav class="home-tabs" aria-label="메뉴">
+      <button type="button" class="home-tab" id="btnShopHome" aria-label="상점 열기"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 14v13h20V14" fill="#FFF3D0" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 27v-8h6v8" fill="#F2B93E" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M6 5h20l3 8a3.6 3.6 0 0 1-6.5 1.4 4 4 0 0 1-6.5 0 4 4 0 0 1-6.500 0A3.600 3.600 0 0 1 3 13z" fill="#EC6A4C" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>상점</span><i class="dot" id="dotShop" hidden></i></button>
+      <button type="button" class="home-tab" id="btnGiftHome" aria-label="오늘의 선물과 할 일 보기"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 15h20v12H6z" fill="#7CC7E8" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 10h24v6H4z" fill="#A9DFF5" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 10h4v17h-4z" fill="#FFD25C" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 10C10 10 8 4 12 4c3 0 4 6 4 6s1-6 4-6c4 0 2 6-4 6z" fill="#FFD25C" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>선물</span><i class="dot" id="dotGift" hidden></i></button>
+      <button type="button" class="home-tab" id="btnRecordsHome" aria-label="내 기록과 장식장 보기"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 7H4c0 6 2 8 6 8M23 7h5c0 6-2 8-6 8" fill="none" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M9 4h14v8c0 5-3 8-7 8s-7-3-7-8z" fill="#FFCF4D" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 20h4v4h-4z" fill="#F2A93A" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 24h12v4H10z" fill="#B9793C" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>기록</span></button>
+      <button type="button" class="home-tab" id="btnSettingsHome" aria-label="설정 열기"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13.500 3h5l.8 3.700 2.700 1.500 3.600-1.200 2.500 4.300-2.800 2.600v3.200l2.800 2.600-2.500 4.300-3.600-1.200-2.700 1.500-.8 3.700h-5l-.8-3.700-2.700-1.500-3.600 1.200-2.500-4.300 2.800-2.600v-3.200L3.900 11.300 6.400 7 10 8.200l2.700-1.500z" fill="#C9B79A" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="15.500" r="4.400" fill="#FFF6DF" stroke="#402D1B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>설정</span></button>
+    </nav>
+  </section>
+
+  <!-- 미션 지도 화면 -->
+  <section class="sheet mission-map" id="missionMap" aria-label="미션 지도">
+    <div class="home-bg" id="mapBg" aria-hidden="true"></div>
+    <div class="sheet-card map-card">
+      <div class="map-top">
+        <button type="button" class="btn-circle btn-map-back" id="btnMapBack" aria-label="홈으로 돌아가기">←</button>
+        <h2 class="map-title">미션</h2>
+        <span class="meta-pill" aria-label="모은 왕관"><span class="meta-ic" id="mapCrownIc" aria-hidden="true"></span><strong id="mapStars">0/48</strong></span>
+      </div>
+
+      <div class="world-tabs" id="worldTabs" role="tablist" aria-label="세계 선택"></div>
+
+      <div class="world-map-box">
+        <div class="world-map" id="worldMap" aria-label="미션 지도"></div>
+        <p class="world-note world-lock-msg" id="worldNote" hidden></p>
+      </div>
+
+      <button type="button" class="btn btn-primary map-play-cta" id="btnMapPlay" aria-label="다음 미션 열기">이어하기 1-1</button>
+    </div>
+  </section>
+
+  <!-- 미션 시작 시트 -->
+  <section class="sheet stage-sheet" id="stageSheet" role="dialog" aria-modal="true" aria-label="미션 시작">
+    <div class="sheet-card stage-card">
+      <div class="stage-sheet-head">
+        <span class="stage-chip" id="stageBadgeId">1-1</span>
+        <h2 class="stage-sheet-title" id="stageName">첫 판</h2>
+        <button type="button" class="btn-close-sm" id="btnStageClose" aria-label="닫기">✕</button>
+      </div>
+
+      <p class="stage-goal-line" id="stageGoalText">10층까지 쌓기</p>
+
+      <div class="stage-rule" id="stageRuleBox" hidden>
+        <span class="stage-rule-art" id="stageRuleArt" aria-hidden="true"></span>
+        <span class="stage-rule-text" id="stageRuleText"></span>
+      </div>
+
+      <ul class="stage-stars-list" id="stageStarsList" aria-label="왕관 조건"></ul>
+
+      <p class="stage-assist-note" id="stageAssistNote" hidden>🪄 응원 보너스: 부활권 1개를 가지고 시작해요!</p>
+
+      <button type="button" class="btn btn-primary stage-start-cta" id="btnStageStart" aria-label="미션 시작">시작하기</button>
+    </div>
+  </section>
+
+  <!-- 미션 클리어 시트 -->
+  <section class="sheet clear-sheet" id="clear" role="dialog" aria-modal="true" aria-label="미션 클리어">
+    <div class="sheet-card clear-card">
+      <div class="clear-mascot" id="clearMascot" aria-hidden="true"></div>
+      <p class="clear-eyebrow">클리어!</p>
+      <h2 class="clear-title" id="clearTitle">1-1 · 첫 판</h2>
+
+      <div class="clear-stars" id="clearStars" aria-label="얻은 왕관"></div>
+      <ul class="clear-star-notes" id="clearStarNotes" aria-label="왕관 조건 결과"></ul>
+
+      <div class="clear-coins" id="clearCoins"></div>
+      <ul class="reward-list" id="clearRewards" aria-label="받은 보상" hidden></ul>
+      <p class="clear-notice" id="clearNotice" hidden></p>
+
+      <div class="clear-actions">
+        <button type="button" class="btn btn-primary clear-next" id="btnNext" aria-label="다음 미션">다음 미션</button>
+        <button type="button" class="btn btn-endless clear-try-endless" id="btnTryEndless" aria-label="무한 쌓기 해 보기" hidden>무한 쌓기 해 보기</button>
+        <div class="sheet-sub-actions">
+          <button type="button" class="btn btn-ghost" id="btnReplay" aria-label="다시 하기">다시 하기</button>
+          <button type="button" class="btn btn-ghost btn-main" id="btnHome" aria-label="메인으로">메인으로</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 게임오버 시트 (미션 · 무한 쌓기 공용): 한 줄 말 → 아주 큰 층수 → 기록까지 막대 → 다시 하기 -->
+  <section class="sheet over" id="over" role="dialog" aria-modal="true" aria-label="게임 결과">
+    <div class="sheet-card over-card">
+      <div class="ov-hero" id="overHero">
+        <span class="ov-cat" id="overCat" aria-hidden="true"></span>
+        <p class="ov-hook" id="overHook"></p>
+        <strong class="ov-big" id="overBig"></strong>
+        <p class="ov-sub" id="overSub"></p>
+        <div class="ov-track" id="overTrack">
+          <span class="ov-bar" aria-hidden="true"><i id="overBar"></i></span>
+          <span class="ov-goal" id="overGoal"></span>
+        </div>
+      </div>
+
+      <div class="ov-earn">
+        <span class="ov-coins" id="overCoins"></span>
+        <button type="button" class="ov-coin2" id="btnCoin2" aria-label="광고 보고 스타 두 배 받기" hidden></button>
+      </div>
+      <ul class="reward-list" id="overRewards" aria-label="받은 보상" hidden></ul>
+      <button type="button" class="ov-next" id="btnOverShop" hidden></button>
+
+      <div class="ov-continue" id="overContinue" hidden>
+        <strong class="ov-continue-t" id="overContinueT"></strong>
+        <div class="ov-ways">
+          <button type="button" class="ov-way ad" id="btnContinueAd" aria-label="광고 보고 이어 쌓기"></button>
+          <button type="button" class="ov-way tix" id="btnContinueTicket" aria-label="이어하기권으로 이어 쌓기"></button>
+          <button type="button" class="ov-way free" id="btnContinueRun" aria-label="이어 쌓기"></button>
+        </div>
+      </div>
+
+      <div class="over-actions">
+        <button type="button" class="ov-boost" id="btnOverBoost" hidden></button>
+        <p class="over-assist-notice" id="overAssistNotice" hidden>🪄 다음 판부터 부활권 1개를 가지고 시작해요!</p>
+        <button type="button" class="btn btn-primary ov-again" id="btnRetry" aria-label="한 번 더">한 번 더</button>
+        <button type="button" class="btn btn-skip" id="btnSkip" aria-label="다음 미션으로 건너뛰기" hidden>왕관 없이 건너뛰기</button>
+        <div class="ov-links">
+          <button type="button" class="ov-link" id="btnOverHome" aria-label="메인으로">메인으로</button>
+          <button type="button" class="ov-link" id="btnShare" aria-label="기록 자랑하기">자랑하기</button>
+          <button type="button" class="ov-link" id="btnOverRecords" aria-label="내 기록 보기">기록</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 아이템 도감 모달 -->
+  <section class="modal guide-modal" id="guide" role="dialog" aria-modal="true" aria-label="아이템 도감">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">아이템 도감</h2>
+        <button type="button" class="btn-close-sm" id="btnCloseGuide" aria-label="아이템 도감 닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-rules">
+          <strong>획득 · 사용 규칙</strong>
+          <p>하늘에서 떨어지는 아이템을 손가락으로 <b>직접 터치</b>하면 획득해요! 얻은 아이템은 알맞은 때에 <b>저절로 써져요</b>. 슬롯은 <b>3칸 고정</b>이며, 가득 차면 가장 오래된 아이템이 자동으로 교체돼요. 같은 아이템은 횟수가 더해져요.</p>
+        </div>
+        <div class="guide-rules">
+          <strong>황금 시간 · 보너스</strong>
+          <p>PERFECT·원터치·아슬 착지로 게이지를 100% 채우면 <b>황금 시간(8초)</b>이 열려요! 그동안 판이 잘리지 않고 점수가 2배, 스타도 더 받아요.</p>
+          <p><b>보너스 타임</b>: PERFECT 5번, 50층 돌파, 보너스 상자, 행운블록, 위기 탈출 시 10층이 저절로 쌓여요. PERFECT를 <b>7번</b> 이어 가면 20층짜리 큰 상자가 떨어져요.</p>
+          <p><b>과학자</b>: 열기구를 타고 나타나 3번 동안 놓을 자리 근처에서 판을 절반 속도로 느리게 해 줘요.</p>
+          <p><b>녹는 얼음</b>: 0.7초가 지나면 판이 조금씩 녹아요. 일찍 놓을수록 넓어요.</p>
+          <p><b>도깨비</b>: 그림자가 보이면 곧 판이 그 자리로 옮겨져요.</p>
+          <p><b>큰 새</b>: 판을 높이 들고 올라가요. 높은 데서 맞히면 점수가 <b>3배</b>예요.</p>
+          <p><b>번개</b>: 맞으면 판이 0.5~2초 멈춰요. 풀리는 순간을 기다렸다 놓아요.</p>
+          <p><b>소행성</b>: 맞으면 판을 놓을 때까지 탑이 휘청여요. 날아오기 전에 놓으면 피하고 점수도 받아요.</p>
+          <p><b>폭탄</b>: 붉은 고리가 도는 함정이에요. 누르면 맨 위 판이 15% 깎여요.</p>
+        </div>
+        <div class="guide-rules">
+          <strong>특수블록</strong>
+          <p>무한 쌓기에서 30초 뒤부터 나타나요. 놓으면 바로 힘이 나요.</p>
+          <div class="sp-list" id="specialList"></div>
+        </div>
+        <div class="guide-rules">
+          <strong>대포 · 높이</strong>
+          <p><b>대포</b>: 2~3턴 머물며 아무 때나 2~4발을 쏴요. 맞은 판은 10~20% 부서져요. 보호막, 강철블록, 황금 시간이 막아 줘요. 번개·소행성·폭탄도 똑같이 막아요.</p>
+          <p><b>높이</b>: 한 층은 2m예요. 랜드마크를 넘으면 뱃지를 받아요.</p>
+        </div>
+        <div class="guide-list" id="guideList" aria-label="아이템 목록"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 기록 모달 -->
+  <section class="modal records-modal" id="records" role="dialog" aria-modal="true" aria-label="내 기록">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">내 기록</h2>
+        <button type="button" class="btn-close-sm" id="btnCloseRecords" aria-label="내 기록 닫기">✕</button>
+      </div>
+      <div class="ht-tabs" id="recTabs" role="tablist"></div>
+      <div class="modal-body" id="recPane">
+        <div class="rec-travel">
+          <div class="rec-travel-cell">
+            <span class="stat-k">미션 왕관</span>
+            <strong class="stat-v" id="recTravelStars"><span class="num">0</span> / <span class="num">48</span></strong>
+          </div>
+          <div class="rec-travel-cell">
+            <span class="stat-k">클리어 미션</span>
+            <strong class="stat-v" id="recTravelCleared"><span class="num">0</span> / <span class="num">16</span></strong>
+          </div>
+        </div>
+
+        <h3 class="rec-sub-title">무한 쌓기 기록</h3>
+        <dl class="rec-grid">
+          <div class="rec-cell rec-cell-hero">
+            <dt class="stat-k">최고 점수</dt>
+            <dd class="stat-v" id="recBestScore"><span class="num">0</span></dd>
+          </div>
+          <div class="rec-cell rec-cell-hero">
+            <dt class="stat-k">최고 층</dt>
+            <dd class="stat-v" id="recBestFloor"><span class="num">0</span>층</dd>
+          </div>
+          <div class="rec-cell">
+            <dt class="stat-k">최고 높이</dt>
+            <dd class="stat-v" id="recBestHeight"><span class="num">0</span>m</dd>
+          </div>
+          <div class="rec-cell">
+            <dt class="stat-k">뱃지</dt>
+            <dd class="stat-v" id="recBadges"><span class="num">0</span></dd>
+          </div>
+          <div class="rec-cell">
+            <dt class="stat-k">총 플레이</dt>
+            <dd class="stat-v" id="recTotalPlays"><span class="num">0</span>판</dd>
+          </div>
+          <div class="rec-cell">
+            <dt class="stat-k">누적 층수</dt>
+            <dd class="stat-v" id="recTotalFloors"><span class="num">0</span>층</dd>
+          </div>
+          <div class="rec-cell">
+            <dt class="stat-k">최고 콤보</dt>
+            <dd class="stat-v" id="recBestCombo"><span class="num">0</span></dd>
+          </div>
+        </dl>
+
+        <div class="rec-runs-wrap">
+          <button type="button" class="btn btn-endless" id="btnLeaderboard" aria-label="토스 순위 보기" hidden>토스 순위 보기</button>
+          <h3 class="rec-sub-title">최근 무한 쌓기</h3>
+          <ul class="rec-runs" id="recRuns" aria-label="최근 플레이 기록"></ul>
+        </div>
+      </div>
+      <div class="modal-body" id="cabPane" hidden>
+        <div class="cabinet-top"><strong id="cabinetBest"></strong><span id="cabinetNext"></span></div>
+        <div class="badge-grid" id="badgeGrid"></div>
+      </div>
+      <div class="modal-body" id="achPane" hidden><ul class="goal-list" id="achList" aria-label="업적 목록"></ul></div>
+    </div>
+  </section>
+
+  <!-- 상점: 판 꾸미기 · 성 키우기 · 아이템 (모두 스타로 산다) -->
+  <section class="modal shop-modal" id="shop" role="dialog" aria-modal="true" aria-label="상점">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">상점</h2>
+        <span class="star-wallet modal-coin" aria-label="내 스타"><span class="meta-ic" id="shopCoinIc" aria-hidden="true"></span><strong class="num" id="shopCoins">0</strong></span>
+        <button type="button" class="btn-close-sm" data-close-sheet aria-label="상점 닫기">✕</button>
+      </div>
+      <div class="ht-tabs" id="shopTabs" role="tablist"></div>
+      <div class="modal-body" id="shopBody"></div>
+    </div>
+  </section>
+
+  <!-- 튜토리얼 -->
+  <section class="modal howto-modal" id="howto" role="dialog" aria-modal="true" aria-label="튜토리얼">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">튜토리얼</h2>
+        <button type="button" class="btn-close-sm" data-close-sheet aria-label="튜토리얼 닫기">✕</button>
+      </div>
+      <div class="ht-tabs" id="howtoTabs"></div>
+      <div class="modal-body ht-body" id="howtoBody"></div>
+    </div>
+  </section>
+
+  <!-- 자랑하기 -->
+  <section class="modal share-modal" id="share" role="dialog" aria-modal="true" aria-label="자랑하기">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">자랑하기</h2>
+        <button type="button" class="btn-close-sm" data-close-sheet aria-label="자랑하기 닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <canvas class="share-card" id="shareCard" width="1200" height="600" aria-label="자랑 그림"></canvas>
+        <button type="button" class="btn btn-primary" id="btnShareSend">카톡·메시지로 보내기</button>
+        <button type="button" class="btn btn-ghost share-save" id="btnShareSave">그림 저장하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 출석 선물 · 오늘의 할 일 -->
+  <section class="modal" id="gift" role="dialog" aria-modal="true" aria-label="오늘의 선물">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">오늘의 선물</h2>
+        <button type="button" class="btn-close-sm" data-close-sheet aria-label="오늘의 선물 닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="stamp-row" id="stampRow"></div>
+        <button type="button" class="btn btn-primary gift-cta" id="btnAttend">선물 받기</button>
+        <h3 class="rec-sub-title gift-title">오늘의 할 일</h3>
+        <ul class="goal-list" id="questList" aria-label="오늘의 할 일"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 설정 시트 -->
+  <section class="sheet settings" id="settings" role="dialog" aria-modal="true" aria-label="설정">
+    <div class="sheet-card settings-card">
+      <h2 class="settings-title">설정</h2>
+      <p class="settings-brand">무한성 쌓기</p>
+      <div class="setting-row">
+        <span class="row-label">효과음</span>
+        <button type="button" class="switch" id="setSound" role="switch" aria-checked="true" aria-label="효과음 켜기/끄기">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        </button>
+      </div>
+      <div class="setting-row">
+        <span class="row-label">배경음악</span>
+        <button type="button" class="switch" id="setBgm" role="switch" aria-checked="true" aria-label="배경음악 켜기/끄기">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        </button>
+      </div>
+      <div class="setting-row">
+        <span class="row-label">진동 피드백</span>
+        <button type="button" class="switch" id="setVibrate" role="switch" aria-checked="true" aria-label="진동 켜기/끄기">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        </button>
+      </div>
+      <button type="button" class="btn btn-ghost settings-howto" id="btnHowtoHome" aria-label="튜토리얼 보기">튜토리얼 다시 보기</button>
+      <button type="button" class="btn btn-primary settings-close" id="btnCloseSettings" aria-label="설정 닫기">닫기</button>
+    </div>
+  </section>
+
+  <!-- 일시정지 / 이어하기 시트 -->
+  <section class="sheet pause" id="pause" role="dialog" aria-modal="true" aria-label="일시정지">
+    <div class="sheet-card pause-card">
+      <h2 class="settings-title">잠시 멈췄어요</h2>
+      <div class="pause-coin-row" aria-label="내 스타">
+        <span class="meta-ic" id="pauseCoinIc" aria-hidden="true"></span>
+        <span>내 스타</span>
+        <strong id="pauseCoins">0</strong>
+      </div>
+      <div class="setting-row">
+        <span class="row-label">효과음</span>
+        <button type="button" class="switch" id="pauseSound" role="switch" aria-checked="true" aria-label="효과음 켜기/끄기">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        </button>
+      </div>
+      <div class="setting-row">
+        <span class="row-label">배경음악</span>
+        <button type="button" class="switch" id="pauseBgm" role="switch" aria-checked="true" aria-label="배경음악 켜기/끄기">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        </button>
+      </div>
+      <div class="setting-row">
+        <span class="row-label">진동</span>
+        <button type="button" class="switch" id="pauseVibrate" role="switch" aria-checked="true" aria-label="진동 켜기/끄기">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        </button>
+      </div>
+      <button type="button" class="btn btn-primary pause-cta" id="btnResume" aria-label="게임 이어하기">이어하기</button>
+      <button type="button" class="btn btn-ghost pause-home" id="btnPauseHome" aria-label="메인으로 나가기">메인으로</button>
+    </div>
+  </section>
+
+  <!-- 종료 확인 시트 -->
+  <section class="sheet exit" id="exit" role="dialog" aria-modal="true" aria-label="종료 확인">
+    <div class="sheet-card exit-card">
+      <h2 class="settings-title">게임을 종료할까요?</h2>
+      <p class="pause-sub">언제든 다시 돌아와 쌓을 수 있어요.</p>
+      <div class="sheet-sub-actions exit-actions">
+        <button type="button" class="btn btn-ghost" id="btnExitNo" aria-label="계속하기">계속하기</button>
+        <button type="button" class="btn btn-primary exit-yes" id="btnExitYes" aria-label="게임 종료">종료</button>
+      </div>
+    </div>
+  </section>
+
+</div>
