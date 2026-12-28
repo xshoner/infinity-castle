@@ -1302,7 +1302,7 @@
         view.onEvent(ev, st, nowT);
         try { HBAudio.magPull(ev.ok); } catch (eMp) {}
         pushFx(ev.ok ? '자석이 당겼어요!' : '자석이 놓쳤어요', ev.ok ? 'gold' : 'warn', false, null, true);
-      } else if (t === 'zone') {
+      } else if (t === 'zone' || t === 'stageHazard') {
         view.onEvent(ev, st, nowT);
         zoneBanner(ev);
         ui.renderHud(st, hudOpts(false));

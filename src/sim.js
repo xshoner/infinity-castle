@@ -142,7 +142,7 @@ var HBSim = (function () {
     var s = (seed !== undefined && seed !== null) ? (seed >>> 0) : 0;
     var f = Math.max(1, Math.floor(floor || 1));
     if (!E) {
-      return {index: 0, name: '기초', hazards: [], from: 1, to: 5, chaos: false};
+      return {index: 0, name: '기초', hazards: [], from: 1, to: HBCore.CFG.CALM_FLOORS, chaos: false};
     }
 
     var first = E.first;
@@ -340,6 +340,7 @@ var HBSim = (function () {
     var activePlan = null;
     var activePlanFrom = 2;
     var activeCatFrom = 1;
+    var stageOpened = false;
     var activeGust = null;
     var gustStartTick = 0;
     var gustSkip = 0;
@@ -1082,17 +1083,10 @@ var HBSim = (function () {
     /* ---------- 미션·무한 장애물 설정 ---------- */
     function initStageHazards() {
       if (!stageDef) return;
-      activePlan = (stageDef.plan && stageDef.plan.length > 0) ? stageDef.plan : null;
-      activePlanFrom = 2;
-      activeCatFrom = 1;
-      state.cat = (stageDef.cat || stageDef.boss === 'cat')
-        ? {side: 1, boss: stageDef.boss === 'cat'}
-        : null;
-      activeGust = stageDef.gust ? {kind: stageDef.gust.kind, push: stageDef.gust.push || 0, k: stageDef.gust.k} : null;
-      gustStartTick = 0;
-      gustSkip = 0;
-      gustPlan = null;
-      state.gust = activeGust ? {phase: 'calm', dir: 1, offset: 0, power: 0, blow: 0} : null;
+      activePlan = null;
+      state.cat = null;
+      activeGust = null;
+      state.gust = null;
       fogStartTick = 0;
       fogSkip = 0;
       fogLock = false;
@@ -1103,6 +1097,29 @@ var HBSim = (function () {
       state.cannon = null;
       activeBird = null;
       state.bird = null;
+    }
+
+    // 미션 장애물은 CALM_FLOORS층을 다 쌓은 뒤 다음 판부터 나온다
+    function openStageHazards() {
+      if (!stageDef || stageOpened || state.floors < C.CALM_FLOORS) return;
+      stageOpened = true;
+      activePlan = (stageDef.plan && stageDef.plan.length > 0) ? stageDef.plan : null;
+      activePlanFrom = C.CALM_FLOORS + 1;
+      activeCatFrom = C.CALM_FLOORS + 1;
+      if (stageDef.cat || stageDef.boss === 'cat') state.cat = {side: 1, boss: stageDef.boss === 'cat'};
+      if (stageDef.gust) {
+        activeGust = {kind: stageDef.gust.kind, push: stageDef.gust.push || 0, k: stageDef.gust.k};
+        gustStartTick = state.tick;
+        gustSkip = 0;
+        gustPlan = null;
+        state.gust = {phase: 'calm', dir: 1, offset: 0, power: 0, blow: 0};
+      }
+      var ids = [];
+      if (state.cat) ids.push(state.cat.boss ? 'bosscat' : 'cat');
+      if (activeGust) ids.push(activeGust.kind === 'kite' ? 'kite' : 'gust');
+      if (activePlan) ids.push('plan');
+      if (activePlan) updateTarget();
+      if (ids.length) emit({type: 'stageHazard', hazards: ids});
     }
 
     function pushUnique(arr, val) {
@@ -1491,6 +1508,7 @@ var HBSim = (function () {
         state.stage.to = stageDef.goal.n;
         state.windDir = 1;
         state.windDiff = 0;
+        openStageHazards();
         return;
       }
 

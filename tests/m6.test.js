@@ -25,5 +25,24 @@ T('비슷한 방해는 함께 오지 않는다', both === 0, both);
 function share(err) { return new Promise(function (r) { b.navigator = { share: function () { return err ? Promise.reject(err) : Promise.resolve(); } }; b.P.share('글', r); }); }
 (async function () {
   T('공유 끝냄', await share(null) === 'shared'); T('공유 창을 닫으면 취소', await share({ name: 'AbortError' }) === 'cancel'); T('공유 오류는 실패', await share({ name: 'NotAllowedError' }) === null);
-  console.log('통과 ' + pass + ' / ' + (pass + fail.length)); process.exit(fail.length ? 1 : 0);
+  // 10층까지는 어떤 장애물도 없다(무한 쌓기·미션 모두)
+(function () {
+  var bad = [], late = 0;
+  function look(o, id) {
+    var n = 0;
+    while (o.state.phase !== 'over' && o.state.floors < 12 && n++ < 20000) {
+      o.step(); var s = o.state;
+      if (s.floors < 10) {
+        if (s.cat || s.gust || s.fog || s.gale || s.cannon || s.bird || s.astro || s.shock || s.quake || (s.climate || []).some(function (c) { return c !== 'none'; }) || (s.phase === 'fly' && s.floors && Math.abs(s.target.x - s.topX) > 0.01)) bad.push([id, s.floors]);
+        o.drainEvents().forEach(function (e) { if (/^(gust|cat|fog|cannon|bird|bolt|astro|goblin|ice|bomb|snow|stageHazard|zone$)/.test(e.type)) bad.push([id, s.floors, e.type]); });
+      } else if (s.cat || s.gust || (s.zone && s.zone.hazards.length)) late++;
+      if (s.phase === 'fly' && Math.abs((s.fly.x + s.fly.w / 2) - (s.target.x + s.windCur + s.target.w / 2)) < 3) o.tap();
+    }
+  }
+  for (var i = 1; i <= 80; i++) look(b.S.create({seed: i * 7}), '무한');
+  b.G.list.forEach(function (m) { for (var j = 1; j <= 5; j++) look(b.S.create({seed: j * 13, stage: m.id}), m.id); });
+  T('10층까지 장애물 없음', bad.length === 0, bad.slice(0, 5)); T('11층부터는 나온다', late > 0);
+  T('무한 쌓기 첫 구간 길이', b.G.endless.first === b.C.CFG.CALM_FLOORS);
+})();
+console.log('통과 ' + pass + ' / ' + (pass + fail.length)); process.exit(fail.length ? 1 : 0);
 })();

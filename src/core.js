@@ -8,8 +8,8 @@ var HBCore = (function () {
   /* ===================== 1. CFG: 밸런스 상수 (§3) ===================== */
   var CFG = {
     // v11 규칙·세계·틱
-    GAME_VERSION: '5.4.0', // toss/package.json의 version과 같아야 한다(build 테스트가 검사)
-    RULES_VERSION: 16, WORLD_W: 390, TICK_HZ: 240,
+    GAME_VERSION: '5.4.1', // toss/package.json의 version과 같아야 한다(build 테스트가 검사)
+    RULES_VERSION: 17, WORLD_W: 390, TICK_HZ: 240,
     // 판 크기·판정
     INIT_W: 168, BASE_W: 210, GROW: 12, MAX_W: 204, PERFECT_TOL: 2, MIN_W: 6,
     BLK_H: 30, FLY_GAP: 26, STAGE_FLOORS: 10,
@@ -36,7 +36,8 @@ var HBCore = (function () {
     // 스타(게임 안 재화. 코드 안 이름은 coin): 층마다, PERFECT마다, 구간 통과마다, 황금 스타
     COIN_FLOOR: 1, COIN_PERFECT: 1, COIN_STAGE: 5, GOLDEN_POINTS: 500, GOLDEN_COINS: 20,
     // 아이템·슬롯
-    SLOT_CAP: 3, ITEM_COMMON: 0.68, ITEM_FIRST_FLOOR: 5, ITEM_SPAWN_MIN: 8, ITEM_SPAWN_MAX: 12,
+    SLOT_CAP: 3, ITEM_COMMON: 0.68, CALM_FLOORS: 10,   // 이 층까지는 무한 쌓기든 미션이든 장애물이 없다
+    ITEM_FIRST_FLOOR: 5, ITEM_SPAWN_MIN: 8, ITEM_SPAWN_MAX: 12,
     ITEM_STAGE_BONUS_EVERY: 2,
     ITEM_TTL: 6.0, ITEM_GOLD_TTL: 5.0, GOLDEN_CHANCE: 0.15,
     EXPAND_MULT: 1.3, PRECISION_MULT: 1.3,
@@ -558,7 +559,7 @@ var HBCore = (function () {
      desc: '빗나가게 놓아도 2번은 잘리지 않아요', hint: '잘림 2회 방어', accent: '#D99A4E', w: [5, 7]},
     {id: 'timestop', name: '멈춤 시계', short: '시계', icon: '⏱️', grade: 'rare', dur: 5,
      use: '방해 멈춤', did: '방해 요소가 멈췄어요',
-     desc: '방해 요소가 있는 구간에서 5층 동안 방해를 모두 멈춰요', hint: '방해 멈춤 · 5층', accent: '#4DB8C4', w: [3, 8], from: 6},
+     desc: '방해 요소가 있는 구간에서 5층 동안 방해를 모두 멈춰요', hint: '방해 멈춤 · 5층', accent: '#4DB8C4', w: [3, 8], from: 11},
     {id: 'shield', name: '보호막', short: '보호막', icon: '🫧', grade: 'rare', dur: 3,
      use: '안 깎임', did: '보호막이 판을 지켰어요',
      desc: '3턴 동안 어긋나게 놓아도 양옆이 깎이지 않아요. 포탄·번개·소행성·폭탄도 막아요', hint: '3턴 동안 안 깎임', accent: '#3FB8E8', w: [4, 9]},

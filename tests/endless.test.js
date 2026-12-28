@@ -37,7 +37,7 @@ T('구간 번호와 층 범위', okRep); T('혼합 구간 짝 규칙', okPair); 
 T('0구간은 장애물 없음', Sim.zoneFor(1, 1).hazards.length === 0 && Sim.zoneFor(1, E.first).index === 0 && Sim.zoneFor(1, E.first + 1).index === 1);
 T('이름과 설명', Object.keys(E.defs).length >= 10 && Object.keys(E.defs).every(function (i) { var d = E.defs[i]; return d.name && d.tip && d.tip.length <= 18; }));
 // 진행 중 상태와 이벤트
-var evs = [], o1 = bot(0, 7, 0, 60, evs), zs = evs.filter(function (e) { return e.type === 'zone'; }), zc = evs.filter(function (e) { return e.type === 'zoneClear'; });
+var evs = [], o1 = bot(0, 7, 0, 65, evs), zs = evs.filter(function (e) { return e.type === 'zone'; }), zc = evs.filter(function (e) { return e.type === 'zoneClear'; });
 T('구간 이벤트 순서', zs.length === 10 && zs.every(function (e, i) { return e.index === i + 1 && e.hazards.join() === Sim.zoneFor(7, E.first + i * E.len + 1).hazards.join(); }), zs.length); T('구간 통과 이벤트', zc.length === 10 && zc[0].index === 0, zc.length);
 T('예전 이벤트 없음', !evs.some(function (e) { return e.type === 'stage' || e.type === 'stageClear' || e.type === 'fever'; }));
 var o2 = Sim.create({ seed: 7 }), bad = [], n = 0, pz = -1, wt = {}, gw = [], fw = [];
@@ -56,7 +56,7 @@ T('속도 데이터', E.a === undefined && E.zoneStep > 0 && E.addMax >= 200); T
 // 구간별 검사: 눈, 안개, 대포, 아이템
 function find(h) { for (var k = 3; k < 14; k++) for (var q = 1; q < 400; q++) { var f = E.first + k * E.len + 1; if (Sim.zoneFor(q, f).hazards[0] === h) return { seed: q, from: f }; } }
 function runTo(sd, floor, each) { var o = Sim.create({ seed: sd }), n = 0; while (o.state.floors < floor && o.state.phase !== 'over' && n++ < 120000) { o.step(); o.drainEvents().forEach(function (e) { each(e, o.state); }); if (o.state.phase === 'fly') { each(null, o.state); var d = dc(o.state); if (Math.abs(d) < 0.9) { o.tap(); o.drainEvents().forEach(function (e) { each(e, o.state); }); } } } return o; }
-var sl = [], sn = [0, 0, 0]; [0, 1, 2].forEach(function (j) { var sd = 1, c = 0; for (; ; sd++) if (Sim.zoneFor(sd, 24).hazards[0] === 'snow' && c++ === j) break; var o = runTo(sd, 29, function (e, s) { if (!e) return; if (e.type === 'land' && s.zone.hazards[0] === 'snow' && s.floors < 29) sn[0]++; if (e.type === 'snowStart') { sn[1]++; var w = s.topW; sl.push(Math.abs(e.to - e.from) / w); } }); });
+var sl = [], sn = [0, 0, 0]; [0, 1, 2].forEach(function (j) { var sd = 1, c = 0; for (; ; sd++) if (Sim.zoneFor(sd, 29).hazards[0] === 'snow' && c++ === j) break; var o = runTo(sd, 34, function (e, s) { if (!e) return; if (e.type === 'land' && s.zone.hazards[0] === 'snow' && s.floors < 34) sn[0]++; if (e.type === 'snowStart') { sn[1]++; var w = s.topW; sl.push(Math.abs(e.to - e.from) / w); } }); });
 T('눈은 항상 미끄러짐', sn[0] >= 9 && sn[1] >= sn[0] - 3, sn); T('미끄러짐 10~20%', sl.every(function (r) { return r >= 0.0999 && r <= 0.2001; }) && Math.max.apply(null, sl) - Math.min.apply(null, sl) > 0.02, sl);
 var fg = find('fog'), f0 = fg.from - 1, ds = [], lastOn = 0, back = 0, pp = ''; runTo(fg.seed, f0 + 6, function (e, s) { if (e || !s.fog || s.floors < f0) return; ds[s.floors - f0] = s.fog.density; if (s.floors === f0 + 5) { if (s.fog.phase === 'on') lastOn++; if (pp === 'on' && s.fog.phase !== 'on') back++; } pp = s.fog.phase; });
 T('안개 짙기 0→1', ds.length === 6 && ds[0] === 0 && ds[5] === 1 && ds.every(function (v, i) { return !i || v > ds[i - 1]; }), ds); T('마지막 안개는 걷히지 않음', back === 0, [lastOn, back]);
@@ -66,7 +66,7 @@ var cs, wrong = []; for (cs = 1; cs <= 60; cs++) runTo(cs, 60, function (e, s) {
 T('아이템 쓰임 글자', C.ITEMS.every(function (i) { return i.use && i.use.length <= 10 && i.did; }) && C.itemById('antislip').dur === 3);
 // 쉼터: 폭 +16, 시작 폭 이하
 var o3 = Sim.create({ seed: 9 }), rs = [], w0 = 0; n = 0;
-while (o3.state.floors < 12 && o3.state.phase !== 'over' && n++ < 60000) { o3.step(); if (o3.state.phase === 'fly' && Math.abs(dc(o3.state) - (o3.state.floors === 2 ? 40 : 0)) < 1) { w0 = o3.state.topW; o3.tap(); o3.drainEvents().forEach(function (e) { if (e.type === 'rest') rs.push([e.gain, e.w, o3.state.topW, o3.state.flyW]); }); } }
+while (o3.state.floors < 12 && o3.state.phase !== 'over' && n++ < 60000) { o3.step(); if (o3.state.phase === 'fly' && Math.abs(dc(o3.state) - (o3.state.floors % 2 ? 14 : 0)) < 1) { w0 = o3.state.topW; o3.tap(); o3.drainEvents().forEach(function (e) { if (e.type === 'rest') rs.push([e.gain, e.w, o3.state.topW, o3.state.flyW]); }); } }
 T('쉼터 폭 증가', rs.length >= 1 && rs[0][0] === 16 && rs[0][1] === rs[0][2] && rs[0][1] <= C.CFG.BASE_W, rs);
 T('재생 일치', JSON.stringify(Sim.replay(JSON.parse(JSON.stringify(o2.replay())))) === JSON.stringify(o2.result()));
 console.log('통과 ' + pass + ' / ' + (pass + fail.length)); process.exit(fail.length ? 1 : 0);

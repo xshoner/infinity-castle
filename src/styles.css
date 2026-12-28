@@ -883,7 +883,7 @@ html[data-wide] #app{
 
 /* 돌풍 깃발 (#stage 기준 좌표, #fxLine/#nextZoneCue 아래, 가장자리 안쪽 배치로 잘림 방지) */
 .gust-flag{
-  position:absolute;left:36px;top:70px;z-index:8;
+  position:absolute;left:36px;top:104px;z-index:8;
   display:flex;align-items:center;gap:5px;
   padding:4px 10px 4px 8px;border-radius:999px;
   background:rgba(255,250,238,.92);
@@ -2587,7 +2587,7 @@ html[data-wide] #app{
   .banner-title{font-size:13.5px;gap:4px}
   .banner-speed{font-size:9.5px;padding:1px 5px}
   .banner-sub{font-size:10px}
-  .gust-flag{left:28px;top:64px;padding:3px 8px 3px 6px}
+  .gust-flag{left:28px;top:96px;padding:3px 8px 3px 6px}
   .gust-flag-arrow{font-size:12px}
   #bonusPips{left:12px;top:calc(100% + 4px);max-width:112px;height:18px;padding:0 6px;gap:3px}
   #bonusPips i{width:8.5px;height:8.5px}

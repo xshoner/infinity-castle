@@ -31,7 +31,7 @@ var gr = [[0, 0, 0], [0, 0, 0]], sides = [0, 0]; for (i = 0; i < 4000; i++) { va
 T('양쪽이 고르게 나온다', Math.abs(sides[0] - sides[1]) < 300, sides); T('높을수록 큰 태풍', gr[1][2] > gr[0][2] * 2 && gr[0][0] > gr[1][0], gr);
 T('등급 이름', C.galeName(0) === '태풍' && C.galeName(1) === '중형 태풍' && C.galeName(2) === '대형 태풍'); T('등급 세기', F.GALE_TILT.join() === '20,28,26,36,34,45' && F.GALE_SPEED.join() === '0.1,0.16,0.14,0.23,0.2,0.3');
 function gale(grade) {
-  o = Sim.create({ seed: 21 }); climb(o, 12); toFly(o); o.debugHazard('storm', grade); climb(o, o.state.floors + 1); toFly(o);
+  o = Sim.create({ seed: 21 }); climb(o, 17); toFly(o); o.debugHazard('storm', grade); climb(o, o.state.floors + 1); toFly(o);
   var side = o.state.gale.side, peak = [], up = 0, down = 0, last = 0, dirn = 0, lx = o.state.fly.x, flips = 0, sg = 0, bad = 0;
   for (var k = 0; k < 9000; k++) {
     o.step(); var q = o.state.gale, m = Math.abs(o.state.fly.x - lx) * 240 / Math.abs(o.state.fly.vx); lx = o.state.fly.x;

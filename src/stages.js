@@ -21,7 +21,7 @@ var HBStages = (function () {
     knee: 8,
     kneeStep: 10,
     addMax: 460,
-    first: 5,
+    first: 10,   // HBCore.CFG.CALM_FLOORS와 같게 둔다
     len: 6,
     rest: 16,
     restHighFrom: 8,
@@ -217,7 +217,7 @@ var HBStages = (function () {
     {
       id: '2-4', world: 2, no: 4, name: '바람 사이로',
       v: 124, a: 0.6,
-      goal: {t: 'perfect', n: 7},
+      goal: {t: 'perfect', n: 8},
       rest: [5, 10, 15],
       gust: {kind: 'basic', k: 0.8},
       items: stdItems(),

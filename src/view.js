@@ -878,7 +878,7 @@ var HBView = (function () {
     goblinEl.style.height = BLK_H + 'px';
     goblinEl.style.display = 'none';
     var goblinFace = mkSpan('goblin-face', '');
-    var goblinUrl = artUrl('hz_goblin.svg');
+    var goblinUrl = artUrl('hz_goblin.png') || artUrl('hz_goblin.svg');
     if (goblinUrl) goblinFace.appendChild(mkImg(goblinUrl));
     else goblinFace.textContent = '👺';
     goblinEl.appendChild(goblinFace);
@@ -2299,7 +2299,7 @@ var HBView = (function () {
     }
 
     function syncPlan(state) {
-      var isStagePlan = !!(stageDef && stageDef.plan && stageDef.plan.length > 0 && state && state.floors >= 1);
+      var isStagePlan = !!(stageDef && stageDef.plan && stageDef.plan.length > 0 && state && state.floors >= C.CALM_FLOORS);
       var zone = (!stageDef && state && state.zone) ? state.zone : null;
       var isEndlessPlan = !!(zone && hasHazard(zone.hazards, 'plan'));
       var show = (isStagePlan || isEndlessPlan) && state && state.target && state.phase !== 'over' && state.phase !== 'bonus';
@@ -2325,7 +2325,7 @@ var HBView = (function () {
         }
         if (step > 0) {
           var pIdx = isStagePlan
-            ? ((flIdx - 1) % plan.length)
+            ? ((flIdx - C.CALM_FLOORS) % plan.length)
             : (Math.max(0, (flIdx + 1) - (zone.from || 1)) % plan.length);
           var raw = plan[pIdx];
           var stp = clamp(raw, -lim, lim);
@@ -4654,7 +4654,7 @@ var HBView = (function () {
       } else if (t === 'sciOut') {
         sciBubbleUntil = 0;
         syncScientist(state, 0, nowT, false);
-      } else if (t === 'zone') {
+      } else if (t === 'zone' || t === 'stageHazard') {
         gustKind = hasHazard(ev.hazards, 'kite') ? 'kite' : '';
         syncPlan(state);
         syncCat(state, nowT);

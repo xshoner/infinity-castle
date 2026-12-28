@@ -36,8 +36,8 @@ var HBUi = (function () {
     fire:    {name: '화염벽',     tip: '벽에 닿으면 판이 10% 타요', art: 'hz_fire.png',                    fb: '🔥'},
     storm:   {name: '태풍',       tip: '판이 크게 휘둘려요', art: 'hz_storm.png',                   fb: '⛈️'},
     gravity: {name: '무중력',     tip: '판 궤도가 좌우로 휘어요',   art: 'hz_gravity.png',                 fb: '🪐'},
-    ice:     {name: '녹는 얼음',  tip: '늦게 놓으면 판이 녹아요',   art: 'hz_ice.svg',                     fb: '🧊'},
-    goblin:  {name: '도깨비',     tip: '판이 반대편으로 뿅 옮겨요', art: 'hz_goblin.svg',                  fb: '👺'},
+    ice:     {name: '녹는 얼음',  tip: '늦게 놓으면 판이 녹아요',   art: ['hz_ice.png', 'hz_ice.svg'],                     fb: '🧊'},
+    goblin:  {name: '도깨비',     tip: '판이 반대편으로 뿅 옮겨요', art: ['hz_goblin.png', 'hz_goblin.svg'],                  fb: '👺'},
     lightning: {name: '번개',     tip: '맞으면 판이 잠깐 멈춰요',   art: 'hz_lightning.png',               fb: '⚡'},
     asteroid: {name: '소행성',    tip: '맞으면 놓을 때까지 휘청여요', art: 'hz_asteroid.png',              fb: '☄️'}
   };
@@ -137,13 +137,13 @@ var HBUi = (function () {
 
   // 새 규칙이 처음 나오는 스테이지 안내 (§6-3: 그림 1개 + 12자 안팎 1줄)
   var RULE_INTROS = {
-    '1-2': {art: 'cat_sit.png', fb: '🐱', text: '조준선 대신 그림자를 봐요'},
+    '1-2': {art: 'cat_sit.png', fb: '🐱', text: '11층부터 고양이가 나와요'},
     '1-3': {art: 'ui_star_on.png', fb: '✨', text: '가운데 맞추면 PERFECT'},
-    '1-4': {art: ['hz_tower.png', 'cat_point.png'], fb: '📐', text: '점선 윤곽에 맞춰 쌓아요'},
+    '1-4': {art: ['hz_tower.png', 'cat_point.png'], fb: '📐', text: '11층부터 점선에 맞춰요'},
     '1-5': {art: 'hz_parcel.png', fb: '📦', text: '짐 쪽이 잘리면 안 돼요'},
     '1-6': {art: 'item_expand.png', fb: '📏', text: '꼭대기 폭을 넓게 지켜요'},
-    '2-1': {art: 'hz_flag.png', fb: '🚩', text: '깃발이 서면 바람이 밀어요'},
-    '2-8': {art: ['hz_kite_big.png', 'hz_kite.png'], fb: '🪁', text: '큰 연이 강하게 밀어요'}
+    '2-1': {art: 'hz_flag.png', fb: '🚩', text: '11층부터 돌풍이 불어요'},
+    '2-8': {art: ['hz_kite_big.png', 'hz_kite.png'], fb: '🪁', text: '11층부터 큰 연이 밀어요'}
   };
 
   function $(id) { return document.getElementById(id); }
@@ -2439,7 +2439,7 @@ var HBUi = (function () {
       } else if (record || gap <= 0) {
         hero.hook = best > 0 ? (record ? '새 기록! ' + (floors - best) + '층 더 높이' : '최고 기록과 똑같아요!') : '첫 기록이에요!';
         hero.mood = record ? 'record' : 'near';
-        hero.cat = record ? 'cat_cheer.png' : 'cat_point.png';
+        hero.cat = !record ? 'cat_point.png' : (HBMeta.catIndex(floors) > HBMeta.catIndex(best) ? ['cat_medal.png', 'cat_cheer.png'] : 'cat_cheer.png');
         hero.pct = mark ? floors / markFloor * 100 : 100;
         hero.goal = mark ? mark.name + ' ' + markFloor + '층' : '모든 랜드마크를 넘었어요';
       } else {

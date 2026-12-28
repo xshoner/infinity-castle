@@ -1,4 +1,9 @@
-# M5 계약 (v5.4.0, 규칙 16)
+# M5 계약 (v5.4.1, 규칙 17)
+
+## 처음 10층 (`HBCore.CFG.CALM_FLOORS`)
+- **10층까지는 무한 쌓기든 미션이든 어떤 장애물도 나오지 않는다.** 굽은 탑의 점선도 장애물로 친다. 11번째 판부터 나온다.
+- 무한 쌓기는 첫 구간 길이(`endless.first`)가 10이다. 미션은 11층 판이 나올 때 `stageHazard`를 알리고 안내판을 띄운다.
+- 멈춤 시계는 11층부터 떨어진다. 2-4는 바람 없이 끝나는 일을 줄이려고 PERFECT 목표를 7번에서 8번으로 올렸다.
 
 ## 돌풍 (`gust`)
 - 불 때마다 왼쪽·오른쪽 가운데 하나를 무작위로 고른다. 예고 0.8초 뒤 3~6초 분다(`HBCore.gustFor`).
@@ -29,3 +34,6 @@
 ## 기록(로그)
 - `run_id`: 한 판의 번호. 이어 쌓아도 같다. `run_end`는 떨어질 때마다(`attempt_no`), `run_final`은 판이 완전히 끝난 뒤 한 번만.
 - `share`의 `step`: ask → shared · copied · cancel · fail. `first_tap`은 첫 실행에서 한 번. `stage_end.lost_at`은 짐을 놓친 층.
+
+## 그림 자리
+- `gust_ready` · `gust_blow` · `storm_face` · `hz_ice` · `hz_goblin` · `cat_medal` · `rank_*`는 `art/`에 PNG가 있으면 쓰고, 없으면 코드로 그린 그림을 쓴다.

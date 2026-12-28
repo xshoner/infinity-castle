@@ -454,7 +454,7 @@ var HBGuide = (function () {
         return;
       }
 
-      if (tp === 'zone') {
+      if (tp === 'zone' || tp === 'stageHazard') {
         var hz = (ev.hazards && ev.hazards.length)
           ? ev.hazards[0]
           : (state && state.zone && state.zone.hazards && state.zone.hazards.length ? state.zone.hazards[0] : null);

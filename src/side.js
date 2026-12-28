@@ -91,6 +91,18 @@ var HBSide = (function () {
     ctx.globalAlpha = 1;
   }
 
+  // 그림 파일이 있으면 직접 그린 얼굴 대신 쓴다(없으면 null). 모두 오른쪽을 보는 그림이다
+  var pics = {};
+  function pic(name) {
+    if (!pics[name]) {
+      var u = typeof HBArt !== 'undefined' && HBArt && HBArt.url ? HBArt.url(name) : null;
+      pics[name] = {im: null};
+      if (u && typeof Image !== 'undefined') { pics[name].im = new Image(); pics[name].im.src = u; }
+    }
+    var im = pics[name].im;
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
+  }
+
   /* ---------- 태풍: 위가 넓고 아래가 뾰족하게 도는 깔때기 ---------- */
   var RINGS = 17;
 
@@ -165,6 +177,14 @@ var HBSide = (function () {
         ctx.beginPath();
         ctx.arc(-14 + j * 22 + Math.sin(t * 0.9 + j) * 4, 4 + (j % 3) * 5, Math.max(9, 21 + size * 3 - Math.abs(j - 2) * 1.8), 0, TAU);
         ctx.fill();
+      }
+
+      // 먹구름 얼굴
+      var face = pic('storm_face.png');
+      if (face) {
+        px = 108 + size * 14;
+        ctx.globalAlpha = k;
+        ctx.drawImage(face, -10 + Math.sin(t * 2.3) * 5, 4 + Math.sin(t * 3.1) * 3, px, px);
       }
 
       // 발치의 흙먼지
@@ -351,6 +371,12 @@ var HBSide = (function () {
       ctx.globalAlpha = Math.min(1, k * 1.3);
       ctx.translate(-46 + 72 * k + (blow > 0.02 ? Math.sin(t * 34) * 1.6 : -5 * Math.sin(t * 7)), cy);
       ctx.scale(1.06 + 0.10 * puffed, 1.06 + 0.06 * puffed * Math.sin(t * 7));
+      var cloud = pic(blow > 0.02 ? 'gust_blow.png' : 'gust_ready.png');
+      if (cloud) {
+        ctx.drawImage(cloud, -66, -58, 116, 116);
+        ctx.restore();
+        return;
+      }
       blob(ctx, 3.4, '#2C5F80');
       blob(ctx, 0, '#F4FBFF');
       ctx.fillStyle = 'rgba(120,184,220,.42)';
