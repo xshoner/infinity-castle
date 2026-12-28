@@ -8,7 +8,7 @@ var HBCore = (function () {
   /* ===================== 1. CFG: 밸런스 상수 (§3) ===================== */
   var CFG = {
     // v11 규칙·세계·틱
-    GAME_VERSION: '5.4.1', // toss/package.json의 version과 같아야 한다(build 테스트가 검사)
+    GAME_VERSION: '5.4.2', // toss/package.json의 version과 같아야 한다(build 테스트가 검사)
     RULES_VERSION: 17, WORLD_W: 390, TICK_HZ: 240,
     // 판 크기·판정
     INIT_W: 168, BASE_W: 210, GROW: 12, MAX_W: 204, PERFECT_TOL: 2, MIN_W: 6,
