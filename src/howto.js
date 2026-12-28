@@ -13,7 +13,7 @@ var HBHowto = (function () {
   ];
 
   var AVOID = {
-    gust: '깃발이 서면 곧 바람이 밀어요. 바람이 잦아든 뒤에 놓아요.',
+    gust: '왼쪽이나 오른쪽에서 3~6초 세게 불어요. 바람을 타면 빨라지고 거스르면 느려져요. 높이 갈수록 세져요.',
     kite: '큰 연이 판을 멀리 밀어요. 연이 물러날 때 놓아요.',
     cat: '조준선이 사라져요. 판 아래 그림자를 보고 맞춰요.',
     bosscat: '판이 기울어요. 내려가는 쪽은 빠르고 올라가는 쪽은 느려요. 높이 갈수록 시소, 뒤집기처럼 더 심해져요.',
@@ -22,7 +22,7 @@ var HBHowto = (function () {
     wind: '바람을 탈 때 빠르고 거스를 때 느려요.',
     snow: '놓은 판이 옆으로 미끄러져요. 멈춘 자리를 보고 다음 판을 놓아요.',
     fire: '벽에 닿은 끝이 타요. 길이와 점수가 줄어드니 벽에 가기 전에 놓아요.',
-    storm: '태풍은 한쪽에만 서요. 그쪽으로 갈 때는 들쭉날쭉 느려지고, 등지고 올 때는 빨라져요.',
+    storm: '판이 크게 휘둘리고 빨라졌다 느려졌다 해요. 기울기는 보지 말고 탑 위 그림자를 맞춰 놓아요.',
     gravity: '판이 출렁이며 움직여요. 조준선이 가운데로 올 때 놓아요.',
     cannon: '아무 때나 포탄이 날아와 판을 부숴요. 보호막과 강철블록이 막아 줘요.',
     bird: '판을 높이 들고 올라가요. 높은 데서 맞히면 점수가 3배예요.',
@@ -259,7 +259,7 @@ var HBHowto = (function () {
         for (var k = 0; k < 3; k++) {
           var s = el('span', 'ht-step');
           s.appendChild(el('b', '', HBCore.galeName(k)));
-          s.appendChild(el('i', '', k ? '±' + C.GALE_ADD[k] * 100 + '% 더' : '기본'));
+          s.appendChild(el('i', '', C.GALE_TILT[k][0] + '~' + C.GALE_TILT[k][1] + '°'));
           g.appendChild(s);
         }
         r.querySelector('.ht-row-tx').appendChild(g);

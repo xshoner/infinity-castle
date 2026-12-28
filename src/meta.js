@@ -341,6 +341,27 @@ var HBMeta = (function () {
     return out;
   }
 
+  /* ---------- 고양이 등급: 한 번이라도 넘은 가장 높은 층으로 정한다(내려가지 않는다) ----------
+   * art/의 rank_id.png를 그림으로 쓰고, 없으면 HBBadge가 SVG로 그린다 */
+  var CATS = [
+    {id: 'star1', name: '동별', at: 100},
+    {id: 'star2', name: '은별', at: 250},
+    {id: 'star3', name: '금별', at: 400},
+    {id: 'medal1', name: '동훈장', at: 500},
+    {id: 'medal2', name: '은훈장', at: 650},
+    {id: 'medal3', name: '금훈장', at: 800},
+    {id: 'cup1', name: '트로피', at: 1000},
+    {id: 'cup2', name: '스페셜 트로피', at: 1200},
+    {id: 'cup3', name: '레전드 트로피', at: 1500}
+  ];
+
+  // 그 층까지 쌓은 고양이의 등급 번호. 아직 없으면 -1
+  function catIndex(floor) {
+    var r = -1;
+    for (var i = 0; i < CATS.length; i++) if ((floor || 0) >= CATS[i].at) r = i;
+    return r;
+  }
+
   function checkRank(save, out) {
     var i = rankIndex(save.totalFloors || 0);
     while (save.rank < i) {
@@ -392,7 +413,7 @@ var HBMeta = (function () {
     ticketCount: ticketCount, gainTicket: gainTicket, useTickets: useTickets, giftTicket: giftTicket,
     boostCount: boostCount, gainBoost: gainBoost, armBoost: armBoost, takeBoosts: takeBoosts,
     perkLevel: perkLevel, perkPrice: perkPrice, buyPerk: buyPerk, runStars: runStars, nextBuy: nextBuy, skinById: skinById, hasSkin: hasSkin, chooseSkin: chooseSkin, spend: spend,
-    rankInfo: rankInfo, questsFor: questsFor, questList: questList, syncDay: syncDay,
+    CATS: CATS, catIndex: catIndex, rankInfo: rankInfo, questsFor: questsFor, questList: questList, syncDay: syncDay,
     checkBadges: checkBadges, badgeList: badgeList, canAttend: canAttend, attend: attend, achList: achList, settle: settle, applyRun: applyRun
   };
 })();

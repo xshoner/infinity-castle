@@ -26,22 +26,24 @@ p0 = o.state.fly.pts; nb = o.state.fly.bounces; while (o.state.fly.bounces === n
 o = Sim.create({ seed: 4 }); climb(o, 3); toFly(o); while (Math.abs(dc(o.state) - 20) > 1) o.step(); var fp = o.state.fly.pts, fw = o.state.fly.w; o.drainEvents(); o.tap(); var ld = o.drainEvents().filter(function (e) { return e.type === 'land'; })[0];
 T('잘린 만큼 준다', ld && !ld.perfect && ld.pts < fp && ld.pts >= Math.round(ld.base * F.PTS_MIN) && Math.abs(ld.pts / fp - ld.w / fw) < 0.02, [fp, fw, ld]);
 
-// 2. 태풍: 한쪽, 등급, 들쭉날쭉한 맞바람
+// 2. 태풍: 한쪽, 등급, 크게 흔들리는 판, 들쭉날쭉한 빠르기
 var gr = [[0, 0, 0], [0, 0, 0]], sides = [0, 0]; for (i = 0; i < 4000; i++) { var g1 = C.galeFor(i, 3, 25), g2 = C.galeFor(i, 3, 150); gr[0][g1.grade]++; gr[1][g2.grade]++; sides[g1.side > 0 ? 1 : 0]++; }
 T('양쪽이 고르게 나온다', Math.abs(sides[0] - sides[1]) < 300, sides); T('높을수록 큰 태풍', gr[1][2] > gr[0][2] * 2 && gr[0][0] > gr[1][0], gr);
-T('등급 이름', C.galeName(0) === '태풍' && C.galeName(1) === '중형 태풍' && C.galeName(2) === '대형 태풍'); T('등급 세기', F.GALE_ADD.join() === '0,0.15,0.3');
+T('등급 이름', C.galeName(0) === '태풍' && C.galeName(1) === '중형 태풍' && C.galeName(2) === '대형 태풍'); T('등급 세기', F.GALE_TILT.join() === '20,28,26,36,34,45' && F.GALE_SPEED.join() === '0.1,0.16,0.14,0.23,0.2,0.3');
 function gale(grade) {
   o = Sim.create({ seed: 21 }); climb(o, 12); toFly(o); o.debugHazard('storm', grade); climb(o, o.state.floors + 1); toFly(o);
-  var to = [], away = [], side = o.state.gale.side, lx = o.state.fly.x;
-  for (var k = 0; k < 6000; k++) { o.step(); if (o.state.phase !== 'fly') break; var d = o.state.fly.x - lx; lx = o.state.fly.x; if (Math.abs(d) > 1e-6) (d * side > 0 ? to : away).push(Math.abs(d) * 240); }
-  function avg(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
-  function sd(a) { var m = avg(a); return Math.sqrt(avg(a.map(function (x) { return (x - m) * (x - m); }))) / m; }
-  return { side: side, to: avg(to), away: avg(away), sdTo: sd(to), sdAway: sd(away) };
+  var side = o.state.gale.side, peak = [], up = 0, down = 0, last = 0, dirn = 0, lx = o.state.fly.x, flips = 0, sg = 0, bad = 0;
+  for (var k = 0; k < 9000; k++) {
+    o.step(); var q = o.state.gale, m = Math.abs(o.state.fly.x - lx) * 240 / Math.abs(o.state.fly.vx); lx = o.state.fly.x;
+    var d = q.lean - last; if (dirn && d * dirn < 0) peak.push(Math.abs(last)); if (d) dirn = d > 0 ? 1 : -1; last = q.lean;
+    up = Math.max(up, q.boost); down = Math.min(down, q.boost); if (q.boost * sg < 0) flips++; if (q.boost) sg = q.boost;
+    if (m > 0.3 && Math.abs(m - 1 - q.boost) > 0.01) bad++;
+  }
+  return { side: side, lo: Math.min.apply(0, peak), hi: Math.max.apply(0, peak), n: peak.length, up: up, down: down, flips: flips, bad: bad };
 }
-var G0 = gale(0), G1 = gale(1), G2 = gale(-2);
-T('태풍 쪽으로 갈 때 느리다', [G0, G1, G2].every(function (g) { return g.to < g.away * 0.93; }), [G0, G1, G2]);
-T('등급이 오를수록 차이가 크다', G1.to / G1.away < G0.to / G0.away && G2.to / G2.away < G1.to / G1.away);
-T('느려짐은 들쭉날쭉, 빨라짐은 고르다', [G0, G1, G2].every(function (g) { return g.sdTo > 0.07 && g.sdTo > g.sdAway * 1.5; }), [G0.sdTo, G0.sdAway]);
+var G0 = gale(0), G1 = gale(1), G2 = gale(-2), GG = [G0, G1, G2];
+T('판이 20~45도로 휘둘린다', GG.every(function (g) { return g.n > 40 && g.lo >= 19.9 && g.hi <= 45; }), GG); T('등급이 오를수록 크게', G0.hi < G1.hi && G1.hi < G2.hi && G0.lo < G1.lo && G1.lo < G2.lo);
+T('빨라졌다 느려졌다 되풀이', GG.every(function (g) { return g.flips > 20 && g.up > 0.09 && g.down < -0.09 && g.up <= 0.3 && g.down >= -0.3; }), GG); T('등급이 오를수록 들쭉날쭉', G0.up < G1.up && G1.up < G2.up); T('빠르기가 그대로 반영된다', GG.every(function (g) { return g.bad < 90; }), GG);
 T('부호로 쪽이 정해진다', G2.side === -1 && G1.side === 1);
 
 // 3. 기울기

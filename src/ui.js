@@ -23,7 +23,7 @@ var HBUi = (function () {
 
   // 무한 쌓기 장애물 메타 폴백 (HBStages.endless.defs가 있으면 이름·설명을 우선 사용)
   var HAZARD_FALLBACK = {
-    gust:    {name: '돌풍',       tip: '깃발 서면 바람이 밀어요',   art: 'hz_flag.png',                    fb: '🚩'},
+    gust:    {name: '돌풍',       tip: '바람 타면 빨라져요',        art: 'hz_flag.png',                    fb: '🚩'},
     kite:    {name: '큰 연',      tip: '큰 연이 강하게 밀어요',     art: ['hz_kite_big.png', 'hz_kite.png'], fb: '🪁'},
     cat:     {name: '고양이',     tip: '조준선 대신 그림자를 봐요', art: 'cat_sit.png',                    fb: '🐱'},
     bosscat: {name: '심술 고양이', tip: '판이 제멋대로 기울어요',   art: 'cat_grumpy.png',                 fb: '😾'},
@@ -34,7 +34,7 @@ var HBUi = (function () {
     wind:    {name: '바람',       tip: '방향 따라 속도가 달라져요', art: 'hz_gust.png',                    fb: '🌬️'},
     snow:    {name: '눈',         tip: '쌓은 판이 옆으로 미끄러져요', art: 'hz_snow.png',                  fb: '❄️'},
     fire:    {name: '화염벽',     tip: '벽에 닿으면 판이 10% 타요', art: 'hz_fire.png',                    fb: '🔥'},
-    storm:   {name: '태풍',       tip: '태풍 쪽으로 갈 때 느려져요', art: 'hz_storm.png',                   fb: '⛈️'},
+    storm:   {name: '태풍',       tip: '판이 크게 휘둘려요', art: 'hz_storm.png',                   fb: '⛈️'},
     gravity: {name: '무중력',     tip: '판 궤도가 좌우로 휘어요',   art: 'hz_gravity.png',                 fb: '🪐'},
     ice:     {name: '녹는 얼음',  tip: '늦게 놓으면 판이 녹아요',   art: 'hz_ice.svg',                     fb: '🧊'},
     goblin:  {name: '도깨비',     tip: '판이 반대편으로 뿅 옮겨요', art: 'hz_goblin.svg',                  fb: '👺'},
@@ -91,14 +91,13 @@ var HBUi = (function () {
         }
       }
     }
-    return worldNo === 2 ? 16 : 0;
+    return worldNo === 2 ? 14 : 0;
   }
 
-  // 2장이 왜 잠겨 있는지 한 줄로. 왕관이 모자라면 왕관을, 다 모았으면 1-8을 알려 준다
+  // 2장을 여는 두 가지 길
   function worldLockText(w1Stars) {
     var need = worldNeedStars(2);
-    if (w1Stars < need) return '1장 왕관 ' + need + '개를 모으면 열려요';
-    return '1-8을 클리어하면 열려요';
+    return '1-8을 깨거나 왕관 ' + need + '개를 모으면 열려요 (지금 ' + (w1Stars || 0) + '개)';
   }
 
   function itemUseText(it) {
@@ -401,15 +400,18 @@ var HBUi = (function () {
     if (g.t === 'contact') {
       return '벽에 안 닿고 ' + g.n + '층 쌓기' + (st.max ? ' (' + st.max + '층 안에)' : '');
     }
-    if (g.t === 'width') return g.n + '층에서 폭 ' + g.w + 'px 이상 유지';
+    if (g.t === 'width') return g.n + '층까지 빨간 선보다 넓게 지키기';
     if (g.t === 'cargo') return g.n + '층까지 짐 ' + g.k + '개 배달하기';
     return '';
   }
 
+  // 다섯 번 실패한 뒤의 도움: 배달 미션은 짐 보호, 나머지는 부활권
+  function assistText(st) { return st && st.cargo ? '짐 보호 1회' : '부활권 1개'; }
+
   function starCondText(cond) {
     if (!cond) return '';
     if (cond.t === 'perfect') return 'PERFECT ' + cond.n + '번 이상';
-    if (cond.t === 'width') return '끝날 때 폭 ' + cond.n + 'px 이상';
+    if (cond.t === 'width') return '끝날 때 금색 선보다 넓게';
     if (cond.t === 'floors') return cond.n + '층 이하로 클리어';
     if (cond.t === 'combo') return '최고 콤보 ' + cond.n + ' 이상';
     if (cond.t === 'parcels') return '짐 ' + cond.n + '개 이상 배달';
@@ -459,7 +461,7 @@ var HBUi = (function () {
     if (g.t === 'width') {
       if (res && res.floors >= g.n) {
         var shortPx = Math.max(1, Math.ceil(g.w - (res.width || 0)));
-        return '폭이 ' + shortPx + 'px 모자랐어요';
+        return '빨간 선보다 ' + shortPx + '만큼 좁아요';
       }
       return '목표까지 ' + Math.max(1, g.n - (res ? res.floors : have)) + '층!';
     }
@@ -469,6 +471,7 @@ var HBUi = (function () {
       if (res && res.floors >= g.n && lack > 0) {
         return lack === 1 ? '짐이 하나 모자랐어요' : ('짐이 ' + lack + '개 모자랐어요');
       }
+      if (res && res.cause === 'goal') return '짐을 너무 많이 놓쳤어요';
       if (lack === 1) return '짐이 하나 모자랐어요';
       if (lack > 1) return '짐이 ' + lack + '개 모자랐어요';
       return '목표까지 ' + Math.max(1, g.n - (res ? res.floors : 0)) + '층!';
@@ -1086,6 +1089,7 @@ var HBUi = (function () {
       var goal = simState ? simState.goal : null;
 
       if (elScore) elScore.textContent = String(sc);
+      renderHudCat(stId ? 0 : fl);
       if (pop && elScore) bump(elScore, 'pop');
 
       if (elCombo) {
@@ -1120,7 +1124,7 @@ var HBUi = (function () {
           } else if (goal.t === 'width') {
             var curW = Math.round(simState.topW || 0);
             var reqW = stDef.goal.w || 80;
-            lbl = '폭 ' + curW + '/' + reqW + 'px';
+            lbl = '폭 ' + curW + '/' + reqW;
             txt = goal.have + '/' + goal.need + '층';
             warn = curW < reqW;
           } else if (goal.t === 'cargo') {
@@ -1157,7 +1161,7 @@ var HBUi = (function () {
             var zPct = (zDone / zLen) * 100;
             if (elGoalFill) elGoalFill.style.width = zPct.toFixed(1) + '%';
             var zName = zoneDisplayName(z);
-            if (simState && simState.climate && HBCore.hasClimate(simState.climate, 'wind')) {
+            if (simState && simState.climate && !simState.gale && HBCore.hasClimate(simState.climate, 'wind')) {
               zName += (simState.windDir > 0 ? ' →' : ' ←');
             }
             if (elGoalZone) {
@@ -1366,6 +1370,7 @@ var HBUi = (function () {
       setMixedById('homeRival', rival >= best ? '친구 기록 ' + rival + '층에 도전해요!' : '친구 기록 ' + rival + '층을 넘었어요!');
 
       renderRank($('homeRank'), save);
+      renderHomeCat(best);
       renderBoosts();
       setDot('dotGift', HBMeta.canAttend(save, getDay()));
       var buy = HBMeta.nextBuy(save);
@@ -1390,6 +1395,50 @@ var HBUi = (function () {
       sp.appendChild(ic);
       sp.appendChild(mkSpan('num', typeof n === 'number' ? commas(n) : String(n)));
       return sp;
+    }
+
+    /* ---------- 고양이 등급 ---------- */
+    var hudCatAt = -2;
+    // 놀이 화면 왼쪽 위: 지금까지의 최고 층과 이번 판 층 가운데 높은 쪽의 등급
+    function renderHudCat(floors) {
+      var i = HBMeta.catIndex(Math.max(getSave().bestFloor || 0, floors || 0));
+      if (i === hudCatAt) return;
+      hudCatAt = i;
+      var el = $('hudCat');
+      if (!el) return;
+      el.hidden = i < 0;
+      if (i < 0) return;
+      HBBadge.rank(el, HBMeta.CATS[i].id, true);
+      el.setAttribute('aria-label', '고양이 등급 ' + HBMeta.CATS[i].name);
+      bump(el, 'pop');
+    }
+
+    function renderHomeCat(best) {
+      var el = $('homeCat');
+      if (!el) return;
+      var i = HBMeta.catIndex(best);
+      HBBadge.rank(el, HBMeta.CATS[Math.max(0, i)].id, i >= 0);
+      el.classList.toggle('off', i < 0);
+      el.setAttribute('aria-label', i < 0 ? '고양이 등급: 아직 없음. 등급 보기' : '고양이 등급: ' + HBMeta.CATS[i].name + '. 등급 보기');
+    }
+
+    function renderCats(best) {
+      var g = $('catGrid');
+      var now = HBMeta.catIndex(best);
+      emptyEl(g);
+      for (var i = 0; g && i < HBMeta.CATS.length; i++) {
+        var k = HBMeta.CATS[i];
+        var c = document.createElement('div');
+        c.className = 'cat-cell' + (i <= now ? ' got' : '') + (i === now ? ' now' : '') + (i === now + 1 ? ' next' : '');
+        var ic = mkSpan('cat-ico', '');
+        HBBadge.rank(ic, k.id, i <= now);
+        c.appendChild(ic);
+        c.appendChild(mkSpan('cat-name', k.name));
+        c.appendChild(mkSpan('cat-at num', commas(k.at) + '층'));
+        g.appendChild(c);
+      }
+      var nx = HBMeta.CATS[now + 1];
+      setMixedById('catNext', nx ? nx.name + '까지 ' + commas(nx.at - (best || 0)) + '층 남았어요' : '가장 높은 등급이에요!');
     }
 
     function renderRank(el, save) {
@@ -1764,6 +1813,7 @@ var HBUi = (function () {
         if (!b.got) c.appendChild(coinTag('+' + b.coins));
         grid.appendChild(c);
       }
+      renderCats(save.bestFloor);
       setMixedById('cabinetBest', '최고 높이 ' + HBCore.heightText(save.bestFloor));
       setMixedById('cabinetNext', next
         ? next.name + '까지 ' + (next.m - HBCore.heightOf(save.bestFloor)) + 'm'
@@ -1779,15 +1829,22 @@ var HBUi = (function () {
       if (markQueue.length === 1) nextLandmarkShow();
     }
 
+    function showCatRank(cat) {
+      markQueue.push({cat: cat, isNew: true});
+      if (markQueue.length === 1) nextLandmarkShow();
+    }
+
     function nextLandmarkShow() {
       var el = $('landmark');
       var q = markQueue[0];
       if (!el || !q) return;
       hideBanner();
       hideFx();
-      HBBadge.fill($('landmarkBadge'), q.lm.id, true);
-      setMixedById('landmarkText', q.lm.text);
+      if (q.cat) HBBadge.rank($('landmarkBadge'), q.cat.id, true);
+      else HBBadge.fill($('landmarkBadge'), q.lm.id, true);
+      setMixedById('landmarkText', q.cat ? commas(q.cat.at) + '층! 고양이가 ' + q.cat.name + (/[별장]$/.test(q.cat.name) ? '을' : '를') + ' 받았어요' : q.lm.text);
       $('landmarkNew').hidden = !q.isNew;
+      $('landmarkNew').textContent = q.cat ? '등급 상승!' : '새 뱃지!';
       el.classList.remove('on');
       if (el.offsetWidth === 0) { /* reflow */ }
       el.classList.add('on');
@@ -1823,6 +1880,17 @@ var HBUi = (function () {
       }
     }
 
+    // 합계 안에 보상이 들어 있다는 것을 밝힌다: '쌓기 37 + 보상 150'
+    function addSplit(el, total, rewards) {
+      var got = 0;
+      for (var i = 0; rewards && i < rewards.length; i++) got += rewards[i].coins || 0;
+      if (got > 0 && total >= got) {
+        var sp = mkSpan('earn-split', '');
+        setMixedText(sp, '= 쌓기 ' + commas(total - got) + ' + 보상 ' + commas(got));
+        el.appendChild(sp);
+      }
+    }
+
     // 결과 창의 스타와 보상 목록 (많으면 3줄까지)
     function renderEarn(coinId, listId, coins, rewards) {
       var ce = coinId ? $(coinId) : null;
@@ -1830,12 +1898,15 @@ var HBUi = (function () {
         emptyEl(ce);
         ce.appendChild(coinTag('+' + (coins || 0)));
         ce.appendChild(mkSpan('', '스타'));
+        addSplit(ce, coins || 0, rewards);
       }
       var ul = listId ? $(listId) : null;
       if (!ul) return;
       emptyEl(ul);
       rewards = rewards || [];
       ul.hidden = !rewards.length;
+      var catUp = null;                                       // 새 고양이 등급은 따로 한 줄
+      rewards = rewards.filter(function (x) { if (x.kind === 'cat') catUp = x; return x.kind !== 'cat'; });
       if (listId === 'overRewards' && rewards.length > 1) {   // 게임오버에서는 한 줄로 묶는다
         var sum = 0, big = rewards[0];
         for (var r = 0; r < rewards.length; r++) {
@@ -1844,6 +1915,8 @@ var HBUi = (function () {
         }
         rewards = [{kind: big.kind, id: big.id, n: big.n, coins: sum, text: big.text + ' 외 ' + (rewards.length - 1) + '개'}];
       }
+      if (catUp) rewards.unshift(catUp);
+      ul.hidden = !rewards.length;
       var show = rewards.length > 3 ? 2 : rewards.length;
       for (var i = 0; i < show; i++) {
         var li = document.createElement('li');
@@ -1855,9 +1928,13 @@ var HBUi = (function () {
           var bi = mkSpan('rw-badge', '');
           HBBadge.fill(bi, rewards[i].id, true);
           tx.insertBefore(bi, tx.firstChild);
+        } else if (rewards[i].kind === 'cat') {
+          var ci = mkSpan('rw-badge', '');
+          HBBadge.rank(ci, rewards[i].id, true);
+          tx.insertBefore(ci, tx.firstChild);
         }
         li.appendChild(tx);
-        li.appendChild(rewards[i].kind === 'ticket' ? ticketTag('+' + rewards[i].n) : coinTag('+' + rewards[i].coins));
+        li.appendChild(rewards[i].kind === 'cat' ? mkSpan('rw-new', '등급 상승') : (rewards[i].kind === 'ticket' ? ticketTag('+' + rewards[i].n) : coinTag('+' + rewards[i].coins)));
         ul.appendChild(li);
       }
       if (rewards.length > show) {
@@ -2119,6 +2196,7 @@ var HBUi = (function () {
 
       if (stageAssistNoteEl) {
         stageAssistNoteEl.hidden = !(fails >= 5);
+        stageAssistNoteEl.textContent = '🪄 응원 보너스: ' + assistText(stDef) + '를 가지고 시작해요!';
       }
 
       stageSheetOpen = true;
@@ -2203,6 +2281,7 @@ var HBUi = (function () {
         var cTxt = document.createElement('span');
         setMixedText(cTxt, '+' + (data.coinsGained || 0) + ' 스타');
         clearCoinsEl.appendChild(cTxt);
+        addSplit(clearCoinsEl, data.coinsGained || 0, data.rewards);
       }
 
       renderEarn(null, 'clearRewards', 0, data.rewards);
@@ -2235,6 +2314,16 @@ var HBUi = (function () {
 
       if (btnTryEndlessEl) {
         btnTryEndlessEl.hidden = !data.firstClear11;
+        emptyEl(btnTryEndlessEl);
+        // 첫 랜드마크를 목표로 보여 준다
+        var lm0 = HBCore.LANDMARKS[0];
+        var teIc = mkSpan('te-ic', '');
+        HBBadge.fill(teIc, lm0.id, true);
+        btnTryEndlessEl.appendChild(teIc);
+        var teTx = mkSpan('te-tx', '');
+        teTx.appendChild(mkSpan('te-t', '무한 쌓기 도전'));
+        teTx.appendChild(mkSpan('te-s', lm0.name + '까지 ' + Math.ceil(lm0.m / C.M_PER_FLOOR) + '층!'));
+        btnTryEndlessEl.appendChild(teTx);
       }
 
       hideFx();
@@ -2308,11 +2397,14 @@ var HBUi = (function () {
         hook: stDef ? stDef.id + ' · ' + stDef.name : '',
         big: stageRemainText(stDef, goal, res),
         small: true,
-        sub: res.cause === 'miss' ? '완전히 빗나갔어요' : (res.cause === 'thin' ? '한 뼘도 남지 않았어요' : '목표를 채우지 못했어요'),
+        sub: res.cause === 'miss' ? '완전히 빗나갔어요' : (res.cause === 'thin' ? '한 뼘도 남지 않았어요' : (stDef && stDef.cargo && res.floors < stDef.goal.n ? '남은 짐을 다 지켜도 ' + need + '개가 안 돼요' : '목표를 채우지 못했어요')),
         pct: need > 0 ? goal.have / need * 100 : 0,
         goal: need > 0 ? goal.have + '/' + need : ''
       });
-      if (overAssistNoticeEl) overAssistNoticeEl.hidden = !((data.fails || 0) >= 5);
+      if (overAssistNoticeEl) {
+        overAssistNoticeEl.hidden = !((data.fails || 0) >= 5);
+        overAssistNoticeEl.textContent = '🪄 다음 판부터 ' + assistText(stDef) + '를 가지고 시작해요!';
+      }
       if (btnSkipEl) btnSkipEl.hidden = !data.canSkip;
       if (btnRetryEl) btnRetryEl.textContent = '다시 도전';
       setShown('btnShare', false);
@@ -2678,9 +2770,9 @@ var HBUi = (function () {
       $(tab + 'Pane').scrollTop = 0;
     }
 
-    function openRecords() {
+    function openRecords(tab) {
       closeItemDesc();
-      showRecTab('rec');
+      showRecTab(tab === 'cab' ? 'cab' : 'rec');
       var lb = $('btnLeaderboard');
       if (lb) lb.hidden = HBPlatform.kind() !== 'toss';
       recordsOpen = true;
@@ -2805,6 +2897,7 @@ var HBUi = (function () {
     bindClick('btnShopHome', function () { onUiClick(); openSheet('shop'); });
     bindClick('btnWallet', function () { onUiClick(); openSheet('shop'); });
     bindClick('homeRank', function () { openRecords(); });
+    bindClick('homeCat', function () { openRecords('cab'); });
     bindClick('btnOverShop', function () {
       if (isOverLocked()) return;
       onUiClick();
@@ -2932,6 +3025,7 @@ var HBUi = (function () {
       titleSound: titleSound,
       isTitleOpen: function () { return titleOpen; },
       showLandmark: showLandmark,
+      showCatRank: showCatRank,
       hideLandmark: hideLandmark,
       hideBanner: hideBanner,
       setGolden: setGolden,

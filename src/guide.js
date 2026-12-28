@@ -20,7 +20,7 @@ var HBGuide = (function () {
     cat: {id: 'cat', text: '고양이가 장난쳐요. 침착하게!', p: 2, face: 'oops', tone: 'warn'},
     bosscat: {id: 'cat', text: '고양이가 장난쳐요. 침착하게!', p: 2, face: 'oops', tone: 'warn'},
     plan: {id: 'plan', text: '점선 자리에 맞춰 놓아봐요', p: 2, face: 'point', tone: 'normal'},
-    storm: {id: 'storm', text: '바람이 불어요. 흔들림을 보세요', p: 2, face: 'oops', tone: 'warn'},
+    storm: {id: 'storm', text: '태풍이에요! 그림자를 보고 놓아요', p: 2, face: 'oops', tone: 'warn'},
     wind: {id: 'storm', text: '바람이 불어요. 흔들림을 보세요', p: 2, face: 'oops', tone: 'warn'},
     ice: {id: 'ice', text: '얼음판이에요. 녹기 전에 놓아요', p: 2, face: 'oops', tone: 'warn'},
     gravity: {id: 'gravity', text: '둥실둥실, 천천히 노려봐요', p: 2, face: 'point', tone: 'normal'},
@@ -402,7 +402,7 @@ var HBGuide = (function () {
         if (ev.kind === 'kite') {
           offerZoneOnce('kite', '큰 연이 와요. 자리를 기억해요!', 'oops', 'warn', state, ev, t);
         } else if (ev.kind === 'basic') {
-          offerZoneOnce('gust', '강풍으로 블록 이동이 불규칙해요', 'oops', 'warn', state, ev, t);
+          offerZoneOnce('gust', '바람을 타면 빠르고, 거스르면 느려요', 'oops', 'warn', state, ev, t);
         }
         return;
       }

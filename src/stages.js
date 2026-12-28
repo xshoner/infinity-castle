@@ -7,7 +7,8 @@ var HBStages = (function () {
 
   var worlds = [
     {no: 1, name: '골목 공방', needStars: 0},
-    {no: 2, name: '바람 언덕', needStars: 16}
+    // 1-8을 깨거나 1장 왕관을 needStars개 모으면 열린다
+    {no: 2, name: '바람 언덕', needStars: 14}
   ];
 
   function stdItems() {
@@ -51,6 +52,9 @@ var HBStages = (function () {
     chaos: {
       pool: ['gust', 'kite', 'cat', 'bosscat', 'plan', 'fog', 'wind', 'snow', 'fire', 'storm', 'gravity', 'cannon', 'bird', 'ice', 'goblin', 'lightning', 'asteroid'],
       ban: [
+        ['gust', 'wind'],
+        ['gust', 'storm'],
+        ['bosscat', 'storm'],
         ['cat', 'bosscat'],
         ['gust', 'kite'],
         ['wind', 'storm'],
@@ -94,7 +98,7 @@ var HBStages = (function () {
       scale: 0.8
     },
     defs: {
-      gust: {name: '돌풍', tip: '바람이 판을 밀어요', gust: {kind: 'basic', push: 12}},
+      gust: {name: '돌풍', tip: '바람을 타면 빨라져요', gust: {kind: 'basic'}},
       kite: {name: '큰 연', tip: '연이 세게 한 번 밀어요', gust: {kind: 'kite', push: 30}},
       cat: {name: '고양이', tip: '고양이가 조준선을 가려요', cat: true},
       bosscat: {name: '심술 고양이', tip: '판이 제멋대로 기울어요', cat: true, boss: 'cat'},
@@ -103,7 +107,7 @@ var HBStages = (function () {
       wind: {name: '바람', tip: '탑이 좌우로 흔들려요', climates: ['wind']},
       snow: {name: '눈', tip: '놓은 판이 미끄러져요', climates: ['snow']},
       fire: {name: '화염벽', tip: '벽에 닿으면 판이 타요', climates: ['fire']},
-      storm: {name: '태풍', tip: '태풍 쪽으로 갈 때 느려져요', climates: ['storm', 'wind']},
+      storm: {name: '태풍', tip: '판이 크게 휘둘려요', climates: ['storm']},
       gravity: {name: '무중력', tip: '판이 둥실둥실 떠다녀요', climates: ['gravity']},
       cannon: {name: '대포', tip: '아무 때나 포탄이 날아와요', cannon: {stay: [2, 3], shots: [2, 4]}},
       bird: {name: '큰 새', tip: '판을 높이 들고 가요', bird: {floors: [1, 3, 5], min: 7, max: 10}},
@@ -148,10 +152,10 @@ var HBStages = (function () {
     {
       id: '1-5', world: 1, no: 5, name: '짐 배달',
       v: 125, a: 1,
-      goal: {t: 'cargo', n: 20, k: 3},
+      goal: {t: 'cargo', n: 20, k: 2},
       rest: [7, 14],
       cargo: true,
-      stars: [{t: 'parcels', n: 4}, {t: 'width', n: 90}]
+      stars: [{t: 'parcels', n: 3}, {t: 'parcels', n: 4}]
     },
     {
       id: '1-6', world: 1, no: 6, name: '넓은 지붕',
@@ -186,7 +190,7 @@ var HBStages = (function () {
       v: 130, a: 1,
       goal: {t: 'height', n: 22},
       rest: [7, 14],
-      gust: {kind: 'basic', push: 12},
+      gust: {kind: 'basic', k: 0.2},
       items: stdItems(),
       stars: [{t: 'perfect', n: 7}, {t: 'width', n: 110}]
     },
@@ -196,26 +200,26 @@ var HBStages = (function () {
       goal: {t: 'contact', n: 22},
       max: 25,
       rest: [7, 14],
-      gust: {kind: 'basic', push: 12},
+      gust: {kind: 'basic', k: 0.35},
       items: stdItems(),
       stars: [{t: 'floors', n: 22}, {t: 'perfect', n: 7}]
     },
     {
       id: '2-3', world: 2, no: 3, name: '바람 속 배달',
-      v: 122, a: 0.7,
-      goal: {t: 'cargo', n: 20, k: 3},
+      v: 132, a: 0.7,
+      goal: {t: 'cargo', n: 20, k: 2},
       rest: [7, 14],
-      gust: {kind: 'basic', push: 12},
+      gust: {kind: 'basic', k: 0.4},
       cargo: true,
       items: stdItems(),
-      stars: [{t: 'parcels', n: 4}, {t: 'width', n: 80}]
+      stars: [{t: 'parcels', n: 3}, {t: 'parcels', n: 4}]
     },
     {
       id: '2-4', world: 2, no: 4, name: '바람 사이로',
       v: 124, a: 0.6,
       goal: {t: 'perfect', n: 7},
       rest: [5, 10, 15],
-      gust: {kind: 'basic', push: 12},
+      gust: {kind: 'basic', k: 0.8},
       items: stdItems(),
       stars: [{t: 'floors', n: 21}, {t: 'combo', n: 3}]
     },
@@ -224,7 +228,7 @@ var HBStages = (function () {
       v: 135, a: 1.2,
       goal: {t: 'height', n: 24},
       rest: [7, 14, 19],
-      gust: {kind: 'basic', push: 16},
+      gust: {kind: 'basic', k: 0.8},
       plan: [26, 26, 26, -26, -26, -26],
       items: stdItems(),
       stars: [{t: 'perfect', n: 7}, {t: 'width', n: 80}]
@@ -234,7 +238,7 @@ var HBStages = (function () {
       v: 128, a: 0.8,
       goal: {t: 'width', n: 22, w: 70},
       rest: [5, 10, 16],
-      gust: {kind: 'basic', push: 16},
+      gust: {kind: 'basic', k: 1},
       items: stdItems(),
       stars: [{t: 'width', n: 110}, {t: 'perfect', n: 8}]
     },
@@ -243,7 +247,7 @@ var HBStages = (function () {
       v: 134, a: 0.9,
       goal: {t: 'height', n: 28},
       rest: [7, 14, 21],
-      gust: {kind: 'basic', push: 12},
+      gust: {kind: 'basic', k: 0.5},
       cat: true,
       items: stdItems(),
       stars: [{t: 'perfect', n: 8}, {t: 'width', n: 70}]

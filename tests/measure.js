@@ -39,7 +39,7 @@ function playOne(b, sd, seed, sup, gauge) {
     if (due < 0 && Math.abs(v) > 0.05 && Math.abs(v) < 8) {
       var n = s.floors === 0 ? 1 : -d / v;
       var k = sd * 0.24 * (s.cat && !s.still ? 1.15 : 1) * (s.goblin ? 1.2 : 1) * (s.fly.high > 1 ? 1.5 : 1) * (s.quake ? 1.3 : 1) *
-        (s.fog && s.fog.phase === 'on' ? 1.3 + 0.5 * s.fog.density : 1) * (s.gust && s.gust.phase === 'blow' ? 1.25 : 1);
+        (s.fog && s.fog.phase === 'on' ? 1.3 + 0.5 * s.fog.density : 1) * (s.gust && s.gust.phase === 'blow' ? 1.25 : 1) * (s.gale ? 1.35 : 1);
       if (n >= 0 && n <= 48) due = s.tick + Math.max(0, Math.round(n + gs() * k));
     }
     if (due >= 0 && s.tick >= due) { o.tap(); due = -1; prevD = null; }

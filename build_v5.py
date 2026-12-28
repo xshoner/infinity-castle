@@ -117,6 +117,8 @@ def art_max_dims(filename):
         return (256, 256)
     if low in ("hz_asteroid.png", "hz_lightning.png") or low.startswith("fx_"):
         return (256, 256)
+    if low.startswith("rank_"):   # 고양이 등급: 가장 크게 쓰는 곳이 70px
+        return (140, 140)
     if low.startswith("badge_"):
         return (288, 288)
     if low.startswith("sb_"):

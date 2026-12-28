@@ -199,6 +199,10 @@
   var runDebt = 0;             // 이어 쌓기 값: 다음 정산 때 뺀다
   var runTickets = 0;          // 이어 쌓기에 쓴 이어하기권: 다음 정산 때 뺀다
   var shareInfo = null;        // 자랑하기 그림에 넣을 마지막 판
+  var runId = '';              // 한 판의 번호. 이어 쌓아도 같다
+  var firstTapped = true;      // 첫 실행에서 첫 탭까지 걸린 시간을 한 번만 적는다
+  var lostAt = [];             // 짐을 놓친 층
+  var catShown = -1;           // 이번 판에서 이미 축하한 고양이 등급
   var runZones = 0;
   var zoneStars = 0;           // 방금 통과한 구간에서 받은 스타(안내 글에 쓴다)
   var rivalFloor = 0;          // 친구 도전장으로 들어왔을 때 친구가 쌓은 층(없으면 0)
@@ -252,7 +256,7 @@
         }
       }
     }
-    return worldNo === 2 ? 24 : 0;
+    return worldNo === 2 ? 14 : 0;
   }
 
   function findFirstNeedStarStage(sv, worldNo) {
@@ -319,8 +323,22 @@
     if (save.recentRuns.length > 5) save.recentRuns = save.recentRuns.slice(0, 5);
     out.rewards = HBMeta.applyRun(save, runFacts(res), todayKey());
     out.coins = earned + sumCoins(out.rewards);
+    var cat = HBMeta.catIndex(save.bestFloor);
+    if (cat > HBMeta.catIndex(out.prevBestFloor)) out.rewards.unshift({kind: 'cat', id: HBMeta.CATS[cat].id, text: '고양이 등급 · ' + HBMeta.CATS[cat].name, coins: 0});
+    HBPlatform.holdLog('run_final', finalFacts(res, out, !!quit));
     return out;
   }
+
+  // 한 판의 마지막 결과. 이어 쌓으면 다음 정산이 덮어쓰므로 한 판에 한 번만 나간다
+  function finalFacts(res, out, quit) {
+    return {
+      run_id: runId, attempts: (res.continues || 0) + 1, quit: quit, cause: res.cause || '',
+      floors: res.floors, score: res.score, play_ms: Math.round(res.ticks / C.TICK_HZ * 1000),
+      stars: out.coins, best: res.floors > out.prevBestFloor, rules: C.RULES_VERSION
+    };
+  }
+
+  function newRunId() { return (Date.now() % 1e10).toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 
   function runFacts(res) {
     return {
@@ -518,7 +536,7 @@
     syncGuideView();
     syncPause();
     syncLoops();
-    HBPlatform.log('continue', {floors: sim.state.floors, cost: byTicket || byAd ? 0 : off.cost, ticket: byTicket, ad: byAd});
+    HBPlatform.log('continue', {run_id: runId, attempt_no: (sim.state.continues || 0) + 1, floors: sim.state.floors, cost: byTicket || byAd ? 0 : off.cost, ticket: byTicket, ad: byAd});
     return true;
   }
 
@@ -540,7 +558,7 @@
     if (g.t === 'height') return g.n + '층까지 쌓아봐요';
     if (g.t === 'perfect') return 'PERFECT ' + g.n + '번을 해봐요';
     if (g.t === 'cargo') return '짐 ' + g.k + '개를 배달해요';
-    if (g.t === 'width') return g.n + '층까지 폭 ' + g.w + 'px을 지켜요';
+    if (g.t === 'width') return g.n + '층까지 빨간 선보다 넓게!';
     if (g.t === 'contact') return '벽 안 닿고 ' + g.n + '층 쌓아봐요';
     return null;
   }
@@ -742,6 +760,8 @@
     var starTotal = (res.stars[0] ? 1 : 0) + (res.stars[1] ? 1 : 0) + (res.stars[2] ? 1 : 0);
     var es = errStats(sim.state.landErr);
     HBPlatform.log('stage_end', {
+      run_id: runId,
+      lost_at: lostAt.join('+'),
       id: id,
       cleared: true,
       cause: 'clear',
@@ -760,9 +780,11 @@
     try { HBAudio.record(); } catch (e1) {}
     try { if (HBAudio.confetti) HBAudio.confetti(); } catch (e1c) {}
 
-    // 이번 판으로 2장이 열렸으면 다음 미션은 2-1이다
     var opened2 = !had2 && HBSave.unlocked(save, '2-1');
-    var nextSt = opened2 ? HBStages.get('2-1') : HBStages.next(id);
+    // 이번 판으로 열렸어도 1장에 깰 미션이 남아 있으면 그쪽을 먼저 권한다
+    var follow = HBStages.next(id);
+    var followDone = !follow || follow.world > 1 || !!(save.stages[follow.id] && (save.stages[follow.id].s & 1));
+    var nextSt = opened2 && followDone ? HBStages.get('2-1') : follow;
     clearNextId = nextSt ? nextSt.id : '';
     var nextUnlocked = nextSt ? HBSave.unlocked(save, nextSt.id) : false;
     var w1Stars = HBSave.starCount(save, 1);
@@ -822,6 +844,8 @@
       var goal = sim.state.goal || {have: 0, need: 0};
       var esSt = errStats(sim.state.landErr);
       HBPlatform.log('stage_end', {
+      run_id: runId,
+      lost_at: lostAt.join('+'),
         id: id,
         cleared: false,
         cause: res.cause || '',
@@ -892,6 +916,8 @@
 
     var es = errStats(sim.state.landErr);
     HBPlatform.log('run_end', {
+      run_id: runId,
+      attempt_no: (res.continues || 0) + 1,
       nth: save.plays,
       floors: res.floors,
       score: res.score,
@@ -1179,7 +1205,25 @@
     syncGuideView();
   }
 
+  // 이번 판에서 처음으로 넘은 고양이 등급을 그 자리에서 축하한다
+  function cheerCat(st) {
+    if (st.stageId || mode !== 'play') return;
+    var i = HBMeta.catIndex(st.floors);
+    if (i <= catShown) return;
+    catShown = i;
+    ui.showCatRank(HBMeta.CATS[i]);
+    try { HBAudio.rankUp(); } catch (e) {}
+    bgmDuck();
+    buzz([20, 40, 20, 40, 60]);
+    HBPlatform.log('cat_rank', {id: HBMeta.CATS[i].id, floor: st.floors});
+  }
+
   function processEvents(evs) {
+    runEvents(evs);
+    if (evs && evs.length && sim) cheerCat(sim.state);
+  }
+
+  function runEvents(evs) {
     if (!evs || !evs.length || !sim) return;
     var st = sim.state;
     var nowT = nowMs();
@@ -1510,7 +1554,12 @@
         view.onEvent(ev, st, nowT);
         try { HBAudio.parcelLost(); } catch (ePl) {}
         buzz([15, 25, 20]);
+        lostAt.push(st.floors);
         pushFx('📦 짐 놓침', 'warn');
+      } else if (t === 'parcelSaved') {
+        try { HBAudio.parcelDone(); } catch (ePs) {}
+        buzz(12);
+        pushFx('🪄 짐을 지켰어요!', 'gold', false, null, true);
       } else if (t === 'parcelDone') {
         view.onEvent(ev, st, nowT);
         try { HBAudio.parcelDone(); } catch (ePd) {}
@@ -1624,6 +1673,9 @@
     var stDef = HBStages.get(stageId);
     if (!stDef) return false;
     leaveRun();
+    HBPlatform.flushLog();
+    runId = newRunId();
+    lostAt = [];
     cancelPendingLand();
     prevSciOn = false;
     runBanked = true;
@@ -1643,7 +1695,10 @@
     lastHudState = {score: 0, floors: 0, combo: 0};
 
     if (stDef.id === '1-1' && !save.tutorialDone) {
-      if (!tutorialStartMs) tutorialStartMs = nowMs();
+      if (!tutorialStartMs) {
+        tutorialStartMs = nowMs();
+        firstTapped = false;
+      }
       tutorialTries += 1;
     }
 
@@ -1689,6 +1744,7 @@
     bgmSetMode('play');
 
     HBPlatform.log('stage_start', {
+      run_id: runId,
       id: stDef.id,
       try: fails + 1,
       assist: assist
@@ -1696,7 +1752,7 @@
 
     processEvents(sim.drainEvents());
     syncGuideView();
-    if (assist) ui.showFx('🪄 응원 보너스 · 부활권 1개', 'gold');
+    if (assist) ui.showFx('🪄 응원 보너스 · ' + (stDef.cargo ? '짐 보호 1회' : '부활권 1개'), 'gold');
     syncPause();
     syncLoops();
 
@@ -1709,6 +1765,9 @@
 
   function startEndless(isRetry, forcedSeed) {
     leaveRun();
+    HBPlatform.flushLog();
+    runId = newRunId();
+    catShown = HBMeta.catIndex(save.bestFloor);
     cancelPendingLand();
     prevSciOn = false;
     startQueued = null;
@@ -1784,6 +1843,7 @@
     bgmSetMode('play');
 
     HBPlatform.log('run_start', {
+      run_id: runId,
       nth: save.plays + 1,
       seed: seed,
       rules: C.RULES_VERSION,
@@ -1811,6 +1871,7 @@
 
   function goHome() {
     var left = leaveRun();
+    HBPlatform.flushLog();
     cancelPendingLand();
     prevSciOn = false;
     guide = null;
@@ -1875,12 +1936,15 @@
     return '무한성 쌓기에서 ' + s.floors + '층, ' + s.height + '까지 쌓았어요!' + (s.mark ? ' ' + s.mark + ' 돌파!' : '') + ' 나보다 높이 쌓을 수 있어요?';
   }
 
+  // 기록: ask 보내기를 누름 → shared 공유 창에서 끝냄 · copied 글 복사 · cancel 스스로 닫음 · fail 실패
   function shareSend(file) {
+    var floors = shareInfo.floors;
+    HBPlatform.log('share', {step: 'ask', floors: floors});
     HBPlatform.share(shareText(), function (how) {
       if (how === 'copied') ui.toast('자랑 글을 복사했어요');
       else if (how === null) ui.toast('지금은 공유할 수 없어요');
+      HBPlatform.log('share', {step: how || 'fail', floors: floors});
     }, {image: 'share_' + shareInfo.markN + '.jpg', file: file, beat: shareInfo.floors});
-    HBPlatform.log('share', {floors: shareInfo.floors});
   }
 
   // 산 것을 저장에 넣고 바로 기록한다
@@ -1916,6 +1980,7 @@
 
   function goMap() {
     leaveRun();
+    HBPlatform.flushLog();
     cancelPendingLand();
     prevSciOn = false;
     guide = null;
@@ -2057,6 +2122,10 @@
       }
       var tMs = eventTimeMs(e);
       if (driver.tap(tMs)) {
+        if (!firstTapped) {
+          firstTapped = true;
+          HBPlatform.log('first_tap', {ms: Math.max(0, Math.round(nowMs() - runStartMs)), stage: currentStageId || ''});
+        }
         processEvents(sim.drainEvents());
       }
     }
@@ -2559,6 +2628,7 @@
       ui.renderHome(save);
       ui.renderHud(activeState(), hudOpts(false));
 
+      HBPlatform.flushLog();
       HBPlatform.log('app_open', {
         kind: HBPlatform.kind(),
         plays: save.plays,
@@ -2588,6 +2658,7 @@
       // 첫 실행(tutorialDone 아님, plays 0): 홈을 거치지 않고 바로 1-1 (§6-1)
       if (!save.tutorialDone && save.plays === 0 && mode === 'home' && canAutoAct) {
         tutorialStartMs = nowMs();
+        firstTapped = false;
         tutorialTries = 0;
         startStage('1-1', false);
       }

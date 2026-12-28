@@ -571,6 +571,12 @@ html[data-wide] #app{
   44%{transform:scaleY(.88) scaleX(1.05)}
   100%{transform:scaleY(1) scaleX(1)}
 }
+.blk.unlean .body{animation:unlean .2s cubic-bezier(.2,.9,.3,1)}
+@keyframes unlean{
+  0%{transform:rotate(var(--ln,0deg))}
+  60%{transform:rotate(calc(var(--ln,0deg) * -.08)) scaleY(.92)}
+  100%{transform:none}
+}
 .blk.bonus-drop .body{animation:bonusDrop .12s cubic-bezier(.18,.88,.32,1)}
 @keyframes bonusDrop{
   0%{transform:translateY(-44px) scaleY(1.16) scaleX(.96);opacity:.65}
@@ -3484,3 +3490,46 @@ button.star-wallet:active{transform:scale(.96)}
   .ov-hero{padding-top:14px}
   .ov-cat{display:none}
 }
+
+/* ==================== v5.4: 고양이 등급 · 폭 기준선 · 보상 나눠 보기 ==================== */
+.hud-cat{flex:0 0 auto;width:38px;height:42px;margin:0 -3px 0 -4px;display:flex;align-items:center;justify-content:center}
+.hud-cat[hidden]{display:none}
+.hud-cat:not([hidden]) ~ .goal-bar.endless .goal-text{font-size:13.5px;letter-spacing:-.03em}
+.hud-cat svg,.hud-cat img,.home-cat svg,.home-cat img,.cat-ico svg,.cat-ico img{width:100%;height:100%;display:block;object-fit:contain}
+.hud-cat.pop{animation:ovPop .4s cubic-bezier(.2,1.5,.4,1)}
+.home-cat{flex:0 0 auto;width:46px;height:46px;padding:3px;border-radius:15px;cursor:pointer;background:rgba(40,22,44,.62);border:1.5px solid rgba(255,240,204,.42)}
+.home-cat:active{transform:scale(.95)}
+.home-cat.off{opacity:.78}
+.cat-next{margin:0 0 8px;font-size:13px;font-weight:800;color:var(--ink-2)}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.cat-cell{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px 8px;border-radius:15px;text-align:center;background:rgba(236,226,208,.7);border:2px dashed rgba(132,92,46,.28)}
+.cat-cell.got{background:linear-gradient(180deg,#FFFBEA,#FBE6B0);border:2px solid #D9A03A}
+.cat-cell.now{box-shadow:0 0 0 3px rgba(242,174,36,.55)}
+.cat-cell.next{border-color:#D98A1C}
+.cat-ico{width:58px;height:58px}
+.cat-name{font-size:12.5px;font-weight:900;color:var(--ink-strong);word-break:keep-all}
+.cat-at{font-size:11.5px;font-weight:800;color:var(--ink-2)}
+.reward-list li.reward-cat{background:linear-gradient(180deg,#FFF3B8,#FFD25C);border-color:#B97816}
+.rw-new{padding:2px 8px;border-radius:999px;background:#D2512F;color:#FFF9E8;font-size:11.5px;font-weight:900;white-space:nowrap}
+.earn-split{font-size:12.5px;font-weight:800;color:var(--ink-2);white-space:nowrap}
+.width-mark{position:absolute;left:0;top:0;z-index:5;height:30px;pointer-events:none;border-left:3px solid #E5484D;border-right:3px solid #E5484D}
+.width-mark::before{content:'';position:absolute;left:0;right:0;top:-7px;border-top:3px solid #E5484D}
+.width-mark.star{border-left:3px dashed #F2AE24;border-right:3px dashed #F2AE24}
+.width-mark.star::before{border-top:3px dashed #F2AE24}
+.width-mark.low{animation:markLow .5s ease-in-out infinite alternate}
+@keyframes markLow{0%{opacity:1}100%{opacity:.35}}
+.clear-try-endless{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px}
+.clear-try-endless[hidden]{display:none}
+.te-ic{flex:0 0 auto;width:42px;height:42px}
+.te-ic svg,.te-ic img{width:100%;height:100%;display:block}
+.te-tx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.te-t{font-size:16.5px;font-weight:900}
+.te-s{font-size:12.5px;font-weight:800;opacity:.86}
+@media (max-width:350px){
+  .hud-cat{width:28px;height:34px}
+  .hud-cat:not([hidden]) ~ .goal-bar.endless .goal-text{font-size:11px}
+  .home-cat{width:38px;height:38px}
+  .cat-ico{width:46px;height:46px}
+  .earn-split{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.width-mark.low,.hud-cat.pop{animation:none}}

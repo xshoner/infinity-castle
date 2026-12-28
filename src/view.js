@@ -565,6 +565,10 @@ var HBView = (function () {
     var stormK = 0;
     var galeSide = 1;
     var galeSize = 0;      // 0 일반, 1 중형, 2 대형
+    var gustK = 0;         // 돌풍 구름이 나온 정도
+    var gustB = 0;         // 부는 정도
+    var gustDir = 1;
+    var gustPow = 0;
     var boltSeed = 1;
     var boltA = 0;
     var auraT = 0;
@@ -646,6 +650,21 @@ var HBView = (function () {
     catShadowEl.className = 'cat-shadow';
     catShadowEl.style.display = 'none';
     if (stackEl) stackEl.appendChild(catShadowEl);
+    // 태풍에 휘둘리는 판이 떨어질 자리
+    var galeShadowEl = document.createElement('div');
+    galeShadowEl.className = 'cat-shadow gale-shadow';
+    galeShadowEl.style.display = 'none';
+    if (stackEl) stackEl.appendChild(galeShadowEl);
+    var galeLean = 0;
+    // 폭 조건을 눈으로 보여 주는 선: 빨강은 미션 목표, 금색은 왕관 조건. 탑 맨 위에 겹쳐 그린다
+    var widthMarks = [];
+    ['goal', 'star'].forEach(function (kind) {
+      var m = document.createElement('div');
+      m.className = 'width-mark ' + kind;
+      m.style.display = 'none';
+      if (stackEl) stackEl.appendChild(m);
+      widthMarks.push(m);
+    });
 
     var aimEl = document.createElement('div');
     aimEl.className = 'aim';
@@ -2553,17 +2572,14 @@ var HBView = (function () {
       } else if (phCls === 'warn') {
         gustFlagArrow.textContent = g.dir > 0 ? '→ 돌풍 예고' : '← 돌풍 예고';
       } else {
-        gustFlagArrow.textContent = g.dir > 0 ? '→→ 바람!' : '←← 바람!';
-      }
-
-      if (gustStripesEl) {
-        if (phCls === 'calm') gustStripesEl.className = 'gust-stripes';
-        else gustStripesEl.className = 'gust-stripes ' + phCls + ' ' + dirCls;
+        gustFlagArrow.textContent = (g.dir > 0 ? '→→ ' : '←← ') + (g.power ? '돌풍 ' + Math.round(g.power * 100) + '%' : '바람!');
       }
 
       var isKite = !!((stageDef && (stageDef.boss === 'kite' || (stageDef.gust && stageDef.gust.kind === 'kite'))) ||
         (state.zone && hasHazard(state.zone.hazards, 'kite')) ||
         gustKind === 'kite');
+      // 옆줄 무늬는 큰 연에만 쓴다. 돌풍은 바람 구름(HBSide.gust)이 알려 준다
+      if (gustStripesEl) gustStripesEl.className = isKite && phCls !== 'calm' ? 'gust-stripes ' + phCls + ' ' + dirCls : 'gust-stripes';
       if (!isKite) {
         kiteState = 'hidden';
         bigKiteEl.style.display = 'none';
@@ -2972,13 +2988,31 @@ var HBView = (function () {
       blockEls.length = 0;
     }
 
+    function syncWidthMarks(state) {
+      var need = [0, 0];
+      if (stageDef && state && state.phase !== 'over') {
+        if (stageDef.goal && stageDef.goal.t === 'width') need[0] = stageDef.goal.w;
+        for (var i = 0; stageDef.stars && i < stageDef.stars.length; i++) if (stageDef.stars[i].t === 'width') need[1] = stageDef.stars[i].n;
+      }
+      for (var k = 0; k < 2; k++) {
+        var m = widthMarks[k];
+        m.style.display = need[k] ? '' : 'none';
+        if (!need[k]) continue;
+        m.style.width = need[k] + 'px';
+        m.style.transform = trans(state.topX + state.topW / 2 - need[k] / 2, towerTopY(state.floors));
+        m.classList.toggle('low', state.topW < need[k]);
+      }
+    }
+
     function syncFly(state) {
+      syncWidthMarks(state);
       var fl = (state && state.fly) ? state.fly : null;
       if (!fl || state.phase === 'bonus' || state.phase === 'carry') {
         flyEl.style.display = 'none';
         aimEl.style.opacity = '0';
         parcelEl.style.display = 'none';
         goblinEl.style.display = 'none';
+        galeShadowEl.style.display = 'none';
         return;
       }
       var band = fl.band || 0;
@@ -3028,6 +3062,17 @@ var HBView = (function () {
       var lx = fl.x - (state.windCur || 0);
       // 심술 고양이가 기울인 만큼 판이 기운다
       var lean = (state.cat && state.cat.lean) || 0;
+      // 태풍은 판을 크게 휘두른다. 기운 만큼 들어 올려 탑에 박히지 않게 한다
+      galeLean = state.gale ? state.gale.lean * (isReducedMotion() ? 0.25 : 1) : 0;
+      if (galeLean) {
+        lean += galeLean;
+        fy -= Math.abs(Math.sin(galeLean * Math.PI / 180)) * fl.w / 2;
+      }
+      galeShadowEl.style.display = state.gale && !state.cat ? '' : 'none';
+      if (state.gale) {
+        galeShadowEl.style.width = fl.w.toFixed(2) + 'px';
+        galeShadowEl.style.transform = trans(lx, towerTopY(state.floors) - 4);
+      }
       flyEl.style.transform = trans(lx, fy) + (lean ? ' rotate(' + lean.toFixed(2) + 'deg)' : '');
       if (fl.pts !== flyPts || state.floors !== flyPtsFloor) {
         var ptsLost = state.floors === flyPtsFloor && fl.pts < flyPts ? flyPts - fl.pts : 0;
@@ -3591,18 +3636,18 @@ var HBView = (function () {
           boltA = 1;
           boltSeed = Math.floor(Math.random() * 9999);
         }
-        // 맞바람을 받는 판 앞에서 바람이 부딪쳐 갈라진다
-        if (state.gale && state.fly && state.fly.vx * windDir < 0 && lastFly && rate(10 + 22 * state.gale.pull)) {
+        // 휘둘리는 판 둘레로 바람이 감긴다. 빨라질 때 더 거세다
+        if (state.gale && state.fly && lastFly && rate(26 + 60 * Math.max(0, state.gale.boost))) {
           pushAmb({
-            k: 'w', x: windDir > 0 ? state.fly.x - 34 : state.fly.x + state.fly.w + 34,
-            y: lastFly.y + camY + BLK_H / 2 + (Math.random() - 0.5) * 54,
-            vx: windDir * (260 + 260 * state.gale.pull), vy: (Math.random() - 0.5) * 60, life: 1, ttl: 0.35, n: 14 + 14 * state.gale.pull
+            k: 'w', x: state.fly.x + state.fly.w * Math.random(),
+            y: lastFly.y + camY + BLK_H / 2 + (Math.random() - 0.5) * 90,
+            vx: windDir * (240 + Math.random() * 200), vy: (Math.random() - 0.5) * 120, life: 1, ttl: 0.4, n: 18 + Math.random() * 16
           });
         }
       }
 
-      // 돌풍 줄기
-      if (state.gust && state.gust.phase === 'blow' && rate(24)) {
+      // 큰 연이 일으키는 바람 줄기
+      if (state.gust && !state.gust.power && state.gust.phase === 'blow' && rate(24)) {
         var gd = state.gust.dir > 0 ? 1 : -1;
         pushAmb({
           k: 'w',
@@ -3679,6 +3724,13 @@ var HBView = (function () {
       }
       var galeOn = onSide && gl && gl.side === galeSide && gl.grade === galeSize;
       stormK = clamp(stormK + (galeOn ? dt : -dt) * 2.4, 0, 1);
+      // 돌풍 구름: 예고 때 나와 숨을 들이마시고, 불고 나면 들어간다. 방향이 바뀌면 먼저 들어간 뒤 반대쪽에서 나온다
+      var gs = onSide && state.gust && state.gust.power > 0 && state.gust.phase !== 'calm' ? state.gust : null;
+      if (gs && gustK < 0.05) gustDir = gs.dir;
+      if (gs && gs.dir === gustDir) gustPow = gs.power;
+      else gs = null;
+      gustK = clamp(gustK + (gs ? dt : -dt) * (gs ? 4.2 : 3.4), 0, 1);
+      gustB = gs ? gs.blow / gs.power : Math.max(0, gustB - dt * 5);
       if (boltA > 0) boltA = Math.max(0, boltA - dt * 3.6);
 
       // 재생블록 위: 초록 기운이 피어오른다
@@ -3994,6 +4046,11 @@ var HBView = (function () {
         }
 
         HBSide.storm(ctx2d, W, H, sideT, stormK, galeSide, galeSize);
+        if (gustK > 0.01) {
+          var gcy = flyYFor(state.floors, 1) + camY + BLK_H / 2;
+          HBSide.gust(ctx2d, W, H, sideT, gustDir, gustK, gustB, gustPow, gcy);
+          if (state.fly && gustB > 0.02) HBSide.windMark(ctx2d, state.fly.x + state.fly.w / 2, gcy - 34, sideT, gustDir, state.fly.vx * gustDir > 0, gustB);
+        }
         HBSide.flames(ctx2d, W, H, sideT, fireK);
         if (boltA > 0 && stormK > 0.3) HBSide.bolt(ctx2d, W, H, boltSeed, boltA, galeSide);
         drawMagnet(state);
@@ -4285,6 +4342,8 @@ var HBView = (function () {
       cannonBallAnim = null;
       fireK = 0;
       stormK = 0;
+      gustK = 0;
+      gustB = 0;
       boltA = 0;
       pullFrom = null;
       flyMarkId = '';
@@ -4361,6 +4420,12 @@ var HBView = (function () {
       if (blockEls[idx]) removeEl(blockEls[idx].el);
       blockEls[idx] = makeBlockEl(ev.x, y, ev.w, ev.band, true, idx, null, '', ev.sp, ev.pts, ev.burn);
       if (burning && burning.idx < 0) burning.idx = idx;
+      if (galeLean && !isReducedMotion()) {
+        // 기울어 있던 판이 반듯해지며 내려앉는다
+        blockEls[idx].el.style.setProperty('--ln', galeLean.toFixed(1) + 'deg');
+        blockEls[idx].el.classList.add('unlean');
+        galeLean = 0;
+      }
       if (ev.mult > 1) {
         popNum(clamp(ev.x + ev.w / 2, 60, W - 60), Math.max(96, y - 128), '높이 점수 ×' + ev.mult + '!', 'good big');
         spawnConfetti(ev.x + ev.w / 2, y + camY - 20, 20);

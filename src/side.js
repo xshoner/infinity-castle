@@ -1,4 +1,4 @@
-/* 무한성 쌓기 — HBSide (화면 양옆에 그리는 불기둥과 태풍, ES5)
+/* 무한성 쌓기 — HBSide (화면 양옆에 그리는 불기둥·돌풍·태풍, ES5)
  * 캔버스에 그리기만 한다. 규칙·상태·시계에 손대지 않는다. t는 흐른 초, k는 진하기(0~1).
  */
 var HBSide = (function () {
@@ -273,5 +273,133 @@ var HBSide = (function () {
     ctx.globalAlpha = 1;
   }
 
-  return {burnEnd: burnEnd, flames: flames, storm: storm, bolt: bolt};
+  /* ---------- 돌풍: 한쪽 끝에서 볼을 부풀린 바람 구름이 나와 반대쪽으로 세게 분다 ----------
+   * dir은 부는 쪽(+1 오른쪽으로), k는 나타난 정도, blow는 부는 정도(0 숨 들이마시기~1), power는 세기 0~0.35, cy는 판 높이 */
+  var PUFF = [[-30, 6, 27], [-8, -20, 26], [-10, 20, 25], [14, -10, 25], [14, 13, 23]];
+
+  function blob(ctx, grow, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (var i = 0; i < PUFF.length; i++) {
+      ctx.moveTo(PUFF[i][0] + PUFF[i][2] + grow, PUFF[i][1]);
+      ctx.arc(PUFF[i][0], PUFF[i][1], PUFF[i][2] + grow, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  // 굵게 시작해 끝이 말리는 바람 줄기
+  function stream(ctx, x, y, len, amp, ph, curl) {
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + len * 0.33, y - amp * Math.sin(ph), x + len * 0.66, y + amp * Math.sin(ph + 0.9), x + len, y);
+    if (curl) ctx.arc(x + len, y - curl, curl, Math.PI / 2, -Math.PI * 0.85, true);
+  }
+
+  function gust(ctx, W, H, t, dir, k, blow, power, cy) {
+    if (k <= 0.01) return;
+    var hard = 0.55 + 0.45 * Math.min(1, power / 0.35);
+    oneSide(ctx, W, dir > 0 ? -1 : 1, function () {
+      var i, u, y, len, x, a;
+      // 불어오는 쪽이 푸르게 물든다
+      var g = ctx.createLinearGradient(0, 0, W * 0.72, 0);
+      g.addColorStop(0, 'rgba(58,132,186,' + ((0.16 + 0.34 * blow * hard) * k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(120,196,232,0)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W * 0.72, H);
+
+      // 화면을 가로지르는 굵은 바람 줄기
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (i = 0; i < 9 && blow > 0.02; i++) {
+        u = (t * (1.05 + 0.5 * h(i * 3 + 1)) * (0.7 + hard * 0.5) + h(i * 7)) % 1;
+        y = cy + (i - 4) * 34 + 14 * (h(i * 5 + 2) - 0.5);
+        len = 90 + 90 * h(i * 11) + 70 * hard;
+        x = -len + (W + len * 1.4) * u;
+        a = Math.min(1, u * 6, (1 - u) * 5) * blow * k;
+        ctx.beginPath();
+        stream(ctx, x, y, len, 13, t * 5 + i, i % 2 ? 0 : 9 + 4 * h(i));
+        ctx.globalAlpha = a * 0.85;
+        ctx.strokeStyle = '#2F7FB0';
+        ctx.lineWidth = 7.5 * hard;
+        ctx.stroke();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 4 * hard;
+        ctx.stroke();
+      }
+
+      // 함께 날려 가는 잎
+      for (i = 0; i < 7 && blow > 0.02; i++) {
+        u = (t * (0.85 + 0.6 * h(i + 40)) + h(i * 13 + 4)) % 1;
+        ctx.save();
+        ctx.globalAlpha = blow * k;
+        ctx.translate(-20 + (W + 40) * u, cy + (h(i * 17) - 0.5) * 260 + Math.sin(t * 7 + i * 2) * 16);
+        ctx.rotate(t * 9 + i);
+        ctx.fillStyle = i % 2 ? '#7DA84A' : '#E09A3A';
+        ctx.strokeStyle = '#402D1B';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 7.5, 3.6, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 바람 구름: 예고 동안 숨을 들이마시고, 불 때 앞으로 내민다
+      var puffed = 1 - blow;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, k * 1.3);
+      ctx.translate(-46 + 72 * k + (blow > 0.02 ? Math.sin(t * 34) * 1.6 : -5 * Math.sin(t * 7)), cy);
+      ctx.scale(1.06 + 0.10 * puffed, 1.06 + 0.06 * puffed * Math.sin(t * 7));
+      blob(ctx, 3.4, '#2C5F80');
+      blob(ctx, 0, '#F4FBFF');
+      ctx.fillStyle = 'rgba(120,184,220,.42)';
+      ctx.beginPath();
+      ctx.ellipse(-8, 27, 27, 11, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#2C4A60';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-3, -17); ctx.lineTo(8, -12); ctx.lineTo(-3, -8);
+      ctx.moveTo(18, -17); ctx.lineTo(27, -14);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,138,128,.72)';
+      ctx.beginPath();
+      ctx.arc(3, 5, 7 + 2.5 * puffed, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#2C4A60';
+      ctx.beginPath();
+      ctx.ellipse(31, 5, blow > 0.02 ? 6 : 3, blow > 0.02 ? 7.5 : 3.6, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // 판 옆의 화살촉: 바람을 타면 초록 ▶▶, 거스르면 주황 ◀◀ (dir은 부는 쪽)
+  function windMark(ctx, x, y, t, dir, ride, k) {
+    if (k <= 0.02) return;
+    ctx.save();
+    ctx.translate(x, y);
+    if (dir < 0) ctx.scale(-1, 1);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (var i = 0; i < 3; i++) {
+      ctx.globalAlpha = k * (0.35 + 0.65 * Math.max(0, Math.sin(t * 12 - i * 1.1)));
+      ctx.beginPath();
+      ctx.moveTo(-14 + i * 11, -6);
+      ctx.lineTo(-7 + i * 11, 0);
+      ctx.lineTo(-14 + i * 11, 6);
+      ctx.strokeStyle = '#402D1B';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.strokeStyle = ride ? '#5FE08A' : '#FFA23A';
+      ctx.lineWidth = 3.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  return {burnEnd: burnEnd, flames: flames, storm: storm, bolt: bolt, gust: gust, windMark: windMark};
 })();

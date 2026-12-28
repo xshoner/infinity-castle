@@ -343,6 +343,8 @@ var HBSim = (function () {
     var activeGust = null;
     var gustStartTick = 0;
     var gustSkip = 0;
+    var gustPlan = null;       // 지금 불거나 곧 불 돌풍 {dir, dur, power}
+    var gustN = 0;
     var fogStartTick = 0;
     var fogSkip = 0;
     var fogLock = false;
@@ -359,8 +361,13 @@ var HBSim = (function () {
     var tiltAim = 0;
     var tiltNext = 0;
     var galeRng = null;
-    var galeNext = 0;
-    var galeAim = 1;
+    var galeNext = 0;          // 다음에 빠르기가 바뀔 틱
+    var galeAim = 0;
+    var galeSign = 1;
+    var swingFrom = 0;         // 태풍에 휘둘리는 각도: from에서 to로 swingAt부터 swingLen 동안
+    var swingTo = 0;
+    var swingAt = 0;
+    var swingLen = 1;
     var activeBird = null;
     var activeBolt = false;
     var activeAstro = false;
@@ -482,7 +489,8 @@ var HBSim = (function () {
         state.cargo = null;
         return;
       }
-      state.cargo = {side: 1, index: 0, lost: [], delivered: 0};
+      // guard: 다섯 번 실패한 뒤 받는 짐 보호. 잘릴 뻔한 짐을 한 번 지켜 준다
+      state.cargo = {side: 1, index: 0, lost: [], delivered: 0, guard: initAssist ? 1 : 0};
     }
 
     function updateCargoOnLand(res, isGolden, tgX, prevTopW, px, fw) {
@@ -492,7 +500,10 @@ var HBSim = (function () {
         var cutL = Math.max(0, tgX - px);
         var cutR = Math.max(0, (px + fw) - (tgX + prevTopW));
         var cutSide = (state.cargo.side === 1) ? cutR : cutL;
-        if (cutSide >= C.CARGO_CUT_LIMIT) {
+        if (cutSide >= C.CARGO_CUT_LIMIT && state.cargo.guard > 0) {
+          state.cargo.guard -= 1;
+          emit({type: 'parcelSaved', index: grp});
+        } else if (cutSide >= C.CARGO_CUT_LIMIT) {
           while (state.cargo.lost.length < grp) state.cargo.lost.push(false);
           state.cargo.lost[grp] = true;
           emit({type: 'parcelLost', index: grp});
@@ -552,32 +563,83 @@ var HBSim = (function () {
       state.cat.lean += (tiltAim - state.cat.lean) * C.TILT_SMOOTH;
     }
 
-    /* ---------- 태풍: 다가갈 때 들쭉날쭉 느려진다 ---------- */
-    function galeSlow() { return state.windDiff / 2 + C.GALE_ADD[state.gale.grade] * curScale; }
+    /* ---------- 태풍: 판이 좌우로 크게 휘둘리고, 빨라졌다 느려졌다를 되풀이한다 ---------- */
+    function galePick(range) { return range[0] + (range[1] - range[0]) * galeRng(); }
 
-    function stepGale() {
-      if (!state.gale || !galeRng) return;
-      if (state.tick >= galeNext) {
-        galeAim = 0.1 + 1.8 * galeRng();
-        galeNext = state.tick + C.GALE_SEG_MIN + Math.floor(galeRng() * C.GALE_SEG_SPAN);
-      }
-      state.gale.pull += (galeAim - state.gale.pull) * C.GALE_SMOOTH;
+    function startGale(fl) {
+      if (!state.gale) return;
+      galeRng = null;
+      state.gale.lean = 0;
+      state.gale.boost = 0;
+      if (state.still || steelFly) return;
+      galeRng = HBCore.rng(seed, HBCore.STREAM.GALE, fl);
+      galeSign = galeRng() < 0.5 ? -1 : 1;
+      galeAim = 0;
+      galeNext = state.tick;
+      swingFrom = 0;
+      swingTo = (galeRng() < 0.5 ? -1 : 1) * galePick(C.GALE_TILT[state.gale.grade]);
+      swingAt = state.tick;
+      swingLen = C.GALE_SWING_MIN;
     }
 
-    // 지금 틱의 빠르기 배율: 기울기(내리막은 빠르게)와 태풍 맞바람
+    function stepGale() {
+      var g = state.gale;
+      if (!g || !galeRng) return;
+      if (state.tick - swingAt >= swingLen) {
+        swingFrom = swingTo;
+        swingTo = (swingFrom > 0 ? -1 : 1) * galePick(C.GALE_TILT[g.grade]);
+        swingAt = state.tick;
+        swingLen = C.GALE_SWING_MIN + Math.floor(galeRng() * C.GALE_SWING_SPAN);
+      }
+      var u = (state.tick - swingAt) / swingLen;
+      g.lean = swingFrom + (swingTo - swingFrom) * (0.5 - 0.5 * HBCore.sinTurn(u / 2 + 0.25));
+      if (state.tick >= galeNext) {
+        galeSign = -galeSign;
+        galeAim = galeSign * galePick(C.GALE_SPEED[g.grade]);
+        galeNext = state.tick + C.GALE_SEG_MIN + Math.floor(galeRng() * C.GALE_SEG_SPAN);
+      }
+      g.boost += (galeAim - g.boost) * C.GALE_SMOOTH;
+    }
+
+    // 지금 틱의 빠르기 배율: 기울기(내리막은 빠르게), 돌풍(타면 빠르게), 태풍(들쭉날쭉)
     function driftMult() {
       if (state.still || steelFly) return 1;
       var md = state.fly.vx < 0 ? -1 : 1;
       var m = 1;
       if (tilt && state.cat) m *= clamp(1 + state.cat.lean * C.TILT_SPEED * md, 0.5, 1.6);
-      if (state.gale && state.windDir !== md) {
-        var s = galeSlow();
-        m *= Math.max(C.GALE_MIN, 1 - s * state.gale.pull - C.GALE_WOBBLE * (state.gale.pull - 1)) / (1 - s);
-      }
+      if (state.gust && state.gust.blow > 0) m *= 1 + (state.gust.dir === md ? 1 : -1) * state.gust.blow;
+      if (state.gale) m *= 1 + state.gale.boost;
       return m;
     }
 
-    /* ---------- 돌풍 (gust / kite, 공용) ---------- */
+    /* ---------- 돌풍: 한쪽에서 몰아쳐 판의 빠르기를 바꾼다. 방향·시간·세기는 불 때마다 새로 뽑는다 ---------- */
+    function gustLevel() {
+      return typeof activeGust.k === 'number' ? activeGust.k : (state.floors + 1) / C.GUST_FULL_FLOOR;
+    }
+
+    function stepBlow() {
+      var g = state.gust;
+      if (!gustPlan) gustPlan = HBCore.gustFor(seed, gustN++, gustLevel());
+      var p = Math.max(0, state.tick - gustStartTick + gustSkip);
+      if (p >= C.GUST_BLOW_START + gustPlan.dur) {
+        gustStartTick = state.tick;
+        gustSkip = 0;
+        gustPlan = HBCore.gustFor(seed, gustN++, gustLevel());
+        p = 0;
+      }
+      var prev = g.phase;
+      var b = p - C.GUST_BLOW_START;
+      g.phase = p < C.GUST_CALM_END ? 'calm' : (b < 0 ? 'warn' : 'blow');
+      g.dir = gustPlan.dir;
+      g.power = gustPlan.power;
+      g.blow = b < 0 ? 0 : gustPlan.power * gustEnvelope(b, C.GUST_UP, gustPlan.dur - C.GUST_UP - C.GUST_DOWN, C.GUST_DOWN);
+      if (g.phase === prev) return;
+      if (g.phase === 'warn') emit({type: 'gustWarn', dir: g.dir, kind: 'basic'});
+      else if (g.phase === 'blow') emit({type: 'gustOn', dir: g.dir, kind: 'basic', power: g.power, dur: gustPlan.dur});
+      else if (prev === 'blow') emit({type: 'gustOff'});
+    }
+
+    /* ---------- 큰 연: 판을 옆으로 민다 ---------- */
     function updateGust() {
       if (!state.gust || !activeGust) return;
       if (state.still) {
@@ -585,15 +647,19 @@ var HBSim = (function () {
           if (state.gust.phase === 'blow') emit({type: 'gustOff'});
           state.gust.phase = 'calm';
           state.gust.offset = 0;
+          state.gust.blow = 0;
         }
         gustStartTick = state.tick;
         return;
       }
       var gDef = activeGust;
-      var isKite = (gDef.kind === 'kite');
-      var period = isKite ? C.GUST_KITE_PERIOD : C.GUST_PERIOD;
-      var calmEnd = isKite ? C.GUST_KITE_CALM_END : C.GUST_CALM_END;
-      var blowStart = isKite ? C.GUST_KITE_BLOW_START : C.GUST_BLOW_START;
+      if (gDef.kind !== 'kite') {
+        stepBlow();
+        return;
+      }
+      var period = C.GUST_KITE_PERIOD;
+      var calmEnd = C.GUST_KITE_CALM_END;
+      var blowStart = C.GUST_KITE_BLOW_START;
       var elapsed = state.tick - gustStartTick + gustSkip;
       if (elapsed < 0) elapsed = 0;
       var cycle = Math.floor(elapsed / period);
@@ -610,10 +676,7 @@ var HBSim = (function () {
       } else {
         phase = 'blow';
         var b = p - blowStart;
-        var env = isKite
-          ? gustEnvelope(b, C.GUST_KITE_UP, C.GUST_KITE_HOLD, C.GUST_KITE_DOWN)
-          : gustEnvelope(b % C.GUST_BEAT_TICKS, C.GUST_BEAT_UP, C.GUST_BEAT_HOLD, C.GUST_BEAT_DOWN);
-        offset = dir * gDef.push * env;
+        offset = dir * gDef.push * gustEnvelope(b, C.GUST_KITE_UP, C.GUST_KITE_HOLD, C.GUST_KITE_DOWN);
       }
 
       state.gust.phase = phase;
@@ -1025,10 +1088,11 @@ var HBSim = (function () {
       state.cat = (stageDef.cat || stageDef.boss === 'cat')
         ? {side: 1, boss: stageDef.boss === 'cat'}
         : null;
-      activeGust = stageDef.gust ? {kind: stageDef.gust.kind, push: stageDef.gust.push} : null;
+      activeGust = stageDef.gust ? {kind: stageDef.gust.kind, push: stageDef.gust.push || 0, k: stageDef.gust.k} : null;
       gustStartTick = 0;
       gustSkip = 0;
-      state.gust = activeGust ? {phase: 'calm', dir: 1, offset: 0} : null;
+      gustPlan = null;
+      state.gust = activeGust ? {phase: 'calm', dir: 1, offset: 0, power: 0, blow: 0} : null;
       fogStartTick = 0;
       fogSkip = 0;
       fogLock = false;
@@ -1087,7 +1151,7 @@ var HBSim = (function () {
             if (d.boss === 'cat') isBossCat = true;
           }
           if (d.gust) {
-            gustDef = {kind: d.gust.kind, push: d.gust.push + pushAdd};
+            gustDef = {kind: d.gust.kind, push: (d.gust.push || 0) + pushAdd};
             gustKey = z.hazards[i];
           }
           if (d.plan) {
@@ -1133,13 +1197,14 @@ var HBSim = (function () {
         state.cat = null;
       }
 
-      state.gale = z.gale ? {side: z.gale.side, grade: z.gale.grade, pull: 1} : null;
+      state.gale = z.gale ? {side: z.gale.side, grade: z.gale.grade, lean: 0, boost: 0} : null;
 
       activeGust = gustDef;
       if (activeGust) {
         gustStartTick = state.tick;
         gustSkip = (skip && gustKey && typeof skip[gustKey] === 'number') ? skip[gustKey] : 0;
-        state.gust = {phase: 'calm', dir: 1, offset: 0};
+        gustPlan = null;
+        state.gust = {phase: 'calm', dir: 1, offset: 0, power: 0, blow: 0};
       } else {
         gustSkip = 0;
         state.gust = null;
@@ -1280,6 +1345,11 @@ var HBSim = (function () {
           var deliv = state.cargo ? state.cargo.delivered : 0;
           if (deliv >= g.k) ok = true;
           else failGoal = true;
+        } else if (state.cargo) {
+          // 남은 짐을 다 지켜도 모자라면 끝까지 쌓게 하지 않고 바로 끝낸다
+          var gone = 0;
+          for (var li = 0; li < state.cargo.lost.length; li++) if (state.cargo.lost[li]) gone += 1;
+          if (g.n / C.CARGO_GROUP_FLOORS - gone < g.k) failGoal = true;
         }
       }
 
@@ -1329,9 +1399,9 @@ var HBSim = (function () {
 
     /* ---------- 이동·기후·인벤토리 ---------- */
     function windSpeedFor(dir) {
-      if (!hasCl('wind') || state.still || steelFly) return 1;
+      if (!hasCl('wind') || state.gale || state.still || steelFly) return 1;
       var md = (dir < 0) ? -1 : 1;
-      return 1 + ((state.windDir === md) ? 1 : -1) * (state.gale ? galeSlow() : state.windDiff / 2);
+      return 1 + ((state.windDir === md) ? 1 : -1) * state.windDiff / 2;
     }
 
     function flySpeedFor(dir) {
@@ -1467,7 +1537,7 @@ var HBSim = (function () {
         emit({type: wantStill ? 'stillOn' : 'stillOff'});
       }
       if (state.still) curScale = 0;
-      // 태풍은 한쪽에 서서 반대쪽으로 분다. 보통 바람은 5층마다 바뀐다.
+      // 태풍의 비바람은 태풍이 선 쪽에서 날아온다(그리기용). 보통 바람은 5층마다 바뀐다.
       state.windDir = state.gale ? -state.gale.side : HBCore.windDirFor(fl);
       state.windDiff = HBCore.windDiffFor(fl);
     }
@@ -1542,11 +1612,7 @@ var HBSim = (function () {
 
       maybeCannonIn(fl);
       startTilt(fl);
-      if (state.gale) {
-        galeRng = HBCore.rng(seed, HBCore.STREAM.GALE, fl);
-        galeNext = state.tick;
-        state.gale.pull = 1;
-      }
+      startGale(fl);
 
       var slow = hasItem('slow');
       var tSec = state.tick / TICK_HZ;
@@ -2130,7 +2196,7 @@ var HBSim = (function () {
       }
 
       // ① 바람 흔들림 보간 및 돌풍·안개·황금 시간 갱신
-      var wt = (hasCl('wind') && !steelFly) ? HBCore.windOffset(state.topW, tSec) * curScale : 0;
+      var wt = (hasCl('wind') && !state.gale && !steelFly) ? HBCore.windOffset(state.topW, tSec) * curScale : 0;
       windBase += (wt - windBase) * WIND_SMOOTH;
       stepAstro();
       stepQuake();
@@ -2765,7 +2831,8 @@ var HBSim = (function () {
     }
 
     // 시작 초기화 및 첫 판 출발
-    if (initAssist) {
+    // 다섯 번 실패한 미션의 도움: 부활권. 배달 미션은 떨어져서 지는 일이 드물어 짐 보호(initCargo)를 준다
+    if (initAssist && !(stageDef && stageDef.cargo)) {
       state.inv.push({id: 'revive', dur: 1, age: ++ageSeq});
     }
     // 들고 시작하는 1회용 아이템

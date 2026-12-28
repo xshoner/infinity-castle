@@ -8,8 +8,8 @@ var HBCore = (function () {
   /* ===================== 1. CFG: 밸런스 상수 (§3) ===================== */
   var CFG = {
     // v11 규칙·세계·틱
-    GAME_VERSION: '5.3.1', // toss/package.json의 version과 같아야 한다(build 테스트가 검사)
-    RULES_VERSION: 15, WORLD_W: 390, TICK_HZ: 240,
+    GAME_VERSION: '5.4.0', // toss/package.json의 version과 같아야 한다(build 테스트가 검사)
+    RULES_VERSION: 16, WORLD_W: 390, TICK_HZ: 240,
     // 판 크기·판정
     INIT_W: 168, BASE_W: 210, GROW: 12, MAX_W: 204, PERFECT_TOL: 2, MIN_W: 6,
     BLK_H: 30, FLY_GAP: 26, STAGE_FLOORS: 10,
@@ -44,8 +44,10 @@ var HBCore = (function () {
     PLAN_STEP_RATIO: 0.4,
     CARGO_GROUP_FLOORS: 5, CARGO_CUT_LIMIT: 12,
     CAT_SWITCH_FLOORS: 3, CAT_BOSS_FAST: 1.18, CAT_BOSS_SLOW: 0.88,
-    GUST_WARN_TICKS: 192, GUST_PERIOD: 768, GUST_CALM_END: 216, GUST_BLOW_START: 408,
-    GUST_BEAT_TICKS: 120, GUST_BEAT_UP: 18, GUST_BEAT_HOLD: 48, GUST_BEAT_DOWN: 18,
+    GUST_WARN_TICKS: 192, GUST_CALM_END: 216, GUST_BLOW_START: 408,
+    // 돌풍: 왼쪽이나 오른쪽에서 3~6초 분다. 바람을 타면 빨라지고 거스르면 느려진다(10~35%, 높을수록 세다)
+    GUST_DUR_MIN: 720, GUST_DUR_SPAN: 720, GUST_UP: 14, GUST_DOWN: 48,
+    GUST_LOW: [0.10, 0.18], GUST_HIGH: [0.23, 0.35], GUST_FULL_FLOOR: 120,
     GUST_KITE_PERIOD: 1200, GUST_KITE_CALM_END: 528, GUST_KITE_BLOW_START: 720,
     GUST_KITE_UP: 96, GUST_KITE_HOLD: 288, GUST_KITE_DOWN: 96,
     GAUGE_MAX: 100, GAUGE_PERFECT: 12, GAUGE_CONTACT: 2, GAUGE_NEAR: 5,
@@ -71,7 +73,9 @@ var HBCore = (function () {
     // M3 규칙 (블록 점수·태풍 등급·기울기·이어하기권)
     BLOCK_POINTS: [200, 240, 300, 360, 440, 600], BLOCK_WEIGHTS: [0.30, 0.24, 0.18, 0.14, 0.09, 0.05],
     SPECIAL_POINTS_MULT: 10, PTS_WALL: 0.10, PTS_FIRE: 0.15, PTS_MIN: 0.20,
-    GALE_ADD: [0, 0.15, 0.30], GALE_MIN: 0.35, GALE_WOBBLE: 0.12, GALE_SEG_MIN: 20, GALE_SEG_SPAN: 40, GALE_SMOOTH: 0.10,
+    // 태풍: 등급마다 [가장 작게, 가장 크게]. 판이 이 각도로 좌우로 휘둘리고, 빠르기가 이 비율로 빨라졌다 느려졌다 한다
+    GALE_TILT: [[20, 28], [26, 36], [34, 45]], GALE_SPEED: [[0.10, 0.16], [0.14, 0.23], [0.20, 0.30]],
+    GALE_SWING_MIN: 62, GALE_SWING_SPAN: 46, GALE_SEG_MIN: 60, GALE_SEG_SPAN: 84, GALE_SMOOTH: 0.09,
     TILT_SPEED: 0.035, TILT_FULL_FLOOR: 100, TILT_SMOOTH: 0.12,
     TICKET_MIN: 0.001, TICKET_MAX: 0.01, TICKET_FULL_FLOOR: 100, CONTINUE_MAX: 3,
     // M4 규칙 (번개·소행성·폭탄·5단 블록·20단 보너스·메딕·새 ×3). 높이별 빈도와 세기는 아래 LEVELS 표에 있다
@@ -85,7 +89,7 @@ var HBCore = (function () {
 
   var LEVEL_FLOORS = 10;   // 레벨 표시용(누적 10층마다 +1). 슬롯 수와는 무관.
   var TWO_PI = 6.283185307179586;
-  var STREAM = {CHAOS: 1, ITEM: 2, INTERVAL: 3, SNOW: 4, BONUS: 5, POS: 6, CANNON: 7, SUPPORT: 8, BIRD: 9, GOBLIN: 10, SPECIAL: 11, MAGNET: 12, LUCKY: 13, COLOR: 14, STORM: 15, GALE: 16, TILT: 17, TICKET: 18, BOLT: 19, ASTRO: 20, BOMB: 21, MEDIC: 22, BIGBOX: 23};
+  var STREAM = {CHAOS: 1, ITEM: 2, INTERVAL: 3, SNOW: 4, BONUS: 5, POS: 6, CANNON: 7, SUPPORT: 8, BIRD: 9, GOBLIN: 10, SPECIAL: 11, MAGNET: 12, LUCKY: 13, COLOR: 14, STORM: 15, GALE: 16, TILT: 17, TICKET: 18, BOLT: 19, ASTRO: 20, BOMB: 21, MEDIC: 22, BIGBOX: 23, GUST: 24};
 
   /* ===================== 2. 결정적 수학·난수·공통 보조 ===================== */
   // 1회전 단위 사인: [0, 1)로 줄이고 1/4 대칭 접기 후 x^13 테일러 다항식 (오차 < 1e-7)
@@ -462,6 +466,15 @@ var HBCore = (function () {
 
   function galeName(grade) { return GALE_NAMES[grade] || GALE_NAMES[0]; }
 
+  // n번째 돌풍: 부는 쪽(+1 오른쪽으로), 부는 시간(틱), 세기(빠르기에 더하고 빼는 비율). k는 난이도 0~1
+  function gustFor(seed, n, k) {
+    var r = rng(seed, STREAM.GUST, n);
+    var q = clamp(k || 0, 0, 1);
+    var lo = CFG.GUST_LOW[0] + (CFG.GUST_HIGH[0] - CFG.GUST_LOW[0]) * q;
+    var hi = CFG.GUST_LOW[1] + (CFG.GUST_HIGH[1] - CFG.GUST_LOW[1]) * q;
+    return {dir: r() < 0.5 ? -1 : 1, dur: CFG.GUST_DUR_MIN + Math.floor(r() * (CFG.GUST_DUR_SPAN + 1)), power: lo + (hi - lo) * r()};
+  }
+
   // 태풍이 서 있는 쪽(side)과 등급(0 일반, 1 중형, 2 대형). 높을수록 큰 태풍이 잦다.
   function galeFor(seed, zoneIndex, floor) {
     var r = rng(seed, STREAM.STORM, zoneIndex);
@@ -725,7 +738,7 @@ var HBCore = (function () {
     floorPoints: floorPoints, nearMissPoints: nearMissPoints, stageClearPoints: stageClearPoints,
     floorBadgeBonus: floorBadgeBonus, isStageClear: isStageClear, isStageBonusFloor: isStageBonusFloor,
     blockBand: blockBand, blockBase: blockBase, blockLose: blockLose, landPoints: landPoints,
-    galeFor: galeFor, galeName: galeName, TILTS: TILTS, tiltFor: tiltFor, ticketChance: ticketChance,
+    gustFor: gustFor, galeFor: galeFor, galeName: galeName, TILTS: TILTS, tiltFor: tiltFor, ticketChance: ticketChance,
     contactBonusRate: contactBonusRate, contactBonusPoints: contactBonusPoints, coinFor: coinFor,
     // 아이템·슬롯
     SPECIALS: SPECIALS, specialById: specialById, LANDMARKS: LANDMARKS, heightOf: heightOf, heightText: heightText,
@@ -782,6 +795,7 @@ var HBCore = (function () {
  * coinFor(kind)            : floor/perfect/stage/gold → 받는 스타(1/1/5/20).
  * blockBand/blockBase/blockLose : 판 색 추첨, 색별 기본 점수(특수 ×10), 접촉·화상 감점.
  * landPoints(pts,perfect,c): 놓은 판 점수 = 판 점수 × 콤보, PERFECT 두 배.
+ * gustFor(seed,n,k)         : n번째 돌풍의 방향·시간(틱)·세기.
  * galeFor(seed,zone,floor) : 태풍 위치(±1)와 등급(0~2).
  * tiltFor(seed,floor)      : 보스 고양이 기울기 종류·각도.
  * ticketChance(floor)      : 이어하기권 등장 확률 0.1% → 1%(100층).

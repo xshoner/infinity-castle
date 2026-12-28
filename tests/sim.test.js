@@ -19,7 +19,7 @@ function load(sabotage) {
 });
 var B = load(true), C = B.C, Sim = B.S;
 // 수치
-T('규칙 버전', C.CFG.RULES_VERSION === 15); T('세계 폭', C.CFG.WORLD_W === 390); T('틱', C.CFG.TICK_HZ === 240);
+T('규칙 버전', C.CFG.RULES_VERSION === 16); T('세계 폭', C.CFG.WORLD_W === 390); T('틱', C.CFG.TICK_HZ === 240);
 T('속도 1층', C.moveSpeed(1, { climates: ['none'] }) === 142); T('속도 11층', Math.abs(C.moveSpeed(11, { climates: ['none'] }) - 167) < 1e-9);
 T('속도 상한', C.moveSpeed(500, { climates: ['none'] }) === 302);
 var worst = 0; for (var u = -3; u < 3; u += 0.0007) worst = Math.max(worst, Math.abs(C.sinTurn(u) - Math.sin(2 * Math.PI * u)));

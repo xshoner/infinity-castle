@@ -26,6 +26,7 @@
   <!-- 상단 HUD: 목표 진행도 · 점수 · 황금 시간 게이지 · 일시정지 (4요소) -->
   <header class="hud" aria-live="polite">
     <div class="hud-bar">
+      <span class="hud-cat" id="hudCat" role="img" aria-label="고양이 등급" hidden></span>
       <div class="goal-bar" id="goalBar" aria-label="목표 진행도">
         <div class="goal-head">
           <span class="goal-label" id="goalLabel">목표</span>
@@ -135,6 +136,7 @@
   <section class="sheet home" id="home" aria-label="홈 화면">
     <span class="home-bg" id="homeBg" aria-hidden="true"></span>
     <div class="home-bar">
+      <button type="button" class="home-cat" id="homeCat" aria-label="고양이 등급 보기"></button>
       <button type="button" class="rank-strip" id="homeRank" aria-label="내 기록 보기">
         <strong class="rank-name">견습 목수</strong>
         <span class="rank-bar" aria-hidden="true"><i></i></span>
@@ -380,6 +382,10 @@
         </div>
       </div>
       <div class="modal-body" id="cabPane" hidden>
+        <h3 class="rec-sub-title">고양이 등급</h3>
+        <p class="cat-next" id="catNext"></p>
+        <div class="cat-grid" id="catGrid"></div>
+        <h3 class="rec-sub-title">랜드마크 뱃지</h3>
         <div class="cabinet-top"><strong id="cabinetBest"></strong><span id="cabinetNext"></span></div>
         <div class="badge-grid" id="badgeGrid"></div>
       </div>

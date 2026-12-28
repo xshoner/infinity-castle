@@ -13,7 +13,7 @@ var HBShop = (function () {
   /* give: tix 이어하기권 장수, boosts 출발 아이템 {id: 개수}, coins 스타, skins 판 꾸미기, flag 켜 둘 기능
    * price: 스타 값, once: 한 번만 살 수 있다, why: 살 까닭 한 줄, icon: 그림(아이템 id) */
   var GOODS = [
-    {id: 'first', name: '첫 성벽 꾸러미', price: 400, give: {tix: 2, boosts: {shield: 2, five: 2}}, once: true, icon: 'five', tag: '처음 한 번', why: '이어하기권과 아이템을 반값에'},
+    {id: 'first', name: '첫 성벽 꾸러미', price: 400, give: {tix: 2, boosts: {shield: 2, five: 2}}, once: true, icon: 'five', tag: '처음 한 번', why: '따로 살 때보다 360스타 싸요'},
     {id: 'tix1', name: '이어하기권', price: 200, give: {tix: 1}, icon: 'ticket', why: '떨어진 자리에서 이어 쌓아요'},
     {id: 'shield1', name: '보호막', price: 80, give: {boosts: {shield: 1}}, icon: 'shield', why: '방해를 막아 줘요'},
     {id: 'five1', name: '5단 블록', price: 100, give: {boosts: {five: 1}}, icon: 'five', why: '첫 판이 한 번에 5층'},
@@ -24,7 +24,7 @@ var HBShop = (function () {
   // 현금 상품. 스타를 채우거나 광고를 건너뛴다. 스타 값과 같은 물건을 현금으로 따로 팔지 않는다
   var PRODUCTS = [
     {id: 'star1', name: '스타 2,000', give: {coins: 2000}, icon: 'gold', why: '판 꾸미기 하나를 바로', sku: ''},
-    {id: 'star2', name: '스타 7,000', give: {coins: 7000}, icon: 'gold', tag: '많이 사요', why: '성 키우기를 넉넉히', sku: ''},
+    {id: 'star2', name: '스타 7,000', give: {coins: 7000}, icon: 'gold', why: '성 키우기를 넉넉히', sku: ''},
     {id: 'star3', name: '스타 20,000', give: {coins: 20000}, icon: 'gold', why: '은하수 판까지 한 번에', sku: ''},
     {id: 'noads', name: '광고 건너뛰기', give: {flag: 'noads'}, once: true, icon: 'skip', why: '광고 없이 혜택을 바로 받아요 (하루 횟수는 같아요)', sku: ''}
   ];

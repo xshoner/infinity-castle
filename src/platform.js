@@ -179,6 +179,24 @@ var HBPlatform = (function () {
     } catch (e3) {}
   }
 
+  /* 한 판의 마지막 결과(run_final)는 이어 쌓기까지 끝난 뒤 한 번만 보낸다.
+   * holdLog로 적어 두면 같은 판의 새 결과가 앞의 것을 덮고, flushLog가 보낸다. 앱이 꺼져도 다음에 켤 때 나간다. */
+  var HOLD_KEY = 'hb4.hold';
+
+  function holdLog(name, params) {
+    lsSet(HOLD_KEY, JSON.stringify({n: String(name), p: sanitizeParams(params)}));
+  }
+
+  function flushLog() {
+    var raw = lsGet(HOLD_KEY);
+    if (!raw) return;
+    lsSet(HOLD_KEY, '');
+    try {
+      var h = JSON.parse(raw);
+      if (h && h.n) log(h.n, h.p);
+    } catch (e) {}
+  }
+
   function submitScore(score, cb) {
     var doneFlag = false;
     function done(ok) {
@@ -252,7 +270,7 @@ var HBPlatform = (function () {
     return n;
   }
 
-  /* 자랑하기: 토스 공유 → 기기 공유 → 글 복사. 결과 'shared' | 'copied' | null
+  /* 자랑하기: 토스 공유 → 기기 공유 → 글 복사. 결과 'shared' | 'copied' | 'cancel'(스스로 닫음) | null(실패)
    * opt.image: 링크 미리보기에 띄울 그림 파일 이름(토스), opt.file: 함께 보낼 그림 파일(기기 공유) */
   function share(text, cb, opt) {
     var called = false;
@@ -289,7 +307,7 @@ var HBPlatform = (function () {
       if (nav && typeof nav.share === 'function') {
         var pack = { text: text };
         if (opt && opt.file && nav.canShare && nav.canShare({ files: [opt.file] })) pack.files = [opt.file];
-        send(nav.share(pack), 'shared', function () { done('shared'); });
+        send(nav.share(pack), 'shared', function (e) { done(e && e.name === 'AbortError' ? 'cancel' : null); });
       } else if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
         send(nav.clipboard.writeText(text), 'copied', function () { done(null); });
       } else {
@@ -616,6 +634,8 @@ var HBPlatform = (function () {
     kind: kind,
     userKey: userKey,
     log: log,
+    holdLog: holdLog,
+    flushLog: flushLog,
     submitScore: submitScore,
     openLeaderboard: openLeaderboard,
     share: share,
@@ -1093,7 +1113,7 @@ var HBSave = (function () {
         }
       }
     }
-    return worldNo === 2 ? 16 : 0;
+    return worldNo === 2 ? 14 : 0;
   }
 
   function isStageCleared(save, id) {
@@ -1134,16 +1154,14 @@ var HBSave = (function () {
     var cur = st.list[idx];
     var prev = st.list[idx - 1];
     if (cur.world > 1 && prev.world < cur.world) {
-      if (!isStageCleared(save, prev.id)) return false;
+      // 앞 장의 마지막 미션을 깨거나 왕관을 넉넉히 모으면 열린다
+      if (isStageCleared(save, prev.id)) return true;
       var need = worldNeedStars(st, cur.world);
-      if (need > 0) {
-        var have = 0;
-        for (var wNo = 1; wNo < cur.world; wNo++) {
-          have += starCount(save, wNo);
-        }
-        if (have < need) return false;
+      var have = 0;
+      for (var wNo = 1; wNo < cur.world; wNo++) {
+        have += starCount(save, wNo);
       }
-      return true;
+      return need > 0 && have >= need;
     }
     return isStagePassed(save, prev.id);
   }

@@ -57,7 +57,7 @@ T('이상한 값은 무시', [beat('intoss://infinity-castle'), beat('intoss://i
   T('화면 글에 코인이 없다', !/['">][^'"<>\n]*코인/.test(all.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''))); T('메뉴는 네 개', html.split('class="home-tab"').length === 5);
   T('홈에서 저절로 열리는 창이 없다', !/offerGift|giftShownDay/.test(all)); T('토스 다리에 Environment', /Environment: sdk\.Environment/.test(fs.readFileSync(path.join(R, 'toss/main.js'), 'utf8')));
   T('옛 저장도 그대로 열린다', (function () { var q = sv({ coins: 1234, spent: 50, skins: ['wood', 'jade'], skin: 'jade', daily: { d: '2026-12-22', f: 30, n: 2, r: 7, c: 1 }, stat: { p: 9, i: 3, b: 1, d: 4 } }); return q.coins === 1234 && q.skin === 'jade' && q.daily.c === 1 && q.daily.f === undefined && q.stat.p === 9 && q.perks.w === 0; })());
-  // 2장은 1장 왕관 16개로 열리고, 화면 글도 그 수를 쓴다
-T('2장 조건 16개', b.G.worlds[1].needStars === 16); ['ui.js', 'main.js'].forEach(function (f) { T(f + '에 옛 조건 글 없음', !/모두 모으면/.test(src(f))); });
+  // 2장은 1-8 클리어나 1장 왕관 14개로 열리고, 화면 글도 그 수를 쓴다
+T('2장 조건 14개', b.G.worlds[1].needStars === 14); ['ui.js', 'main.js'].forEach(function (f) { T(f + '에 옛 조건 글 없음', !/모두 모으면/.test(src(f))); });
 console.log('통과 ' + pass + ' / ' + (pass + fail.length)); process.exit(fail.length ? 1 : 0);
 })();
